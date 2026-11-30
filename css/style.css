@@ -13,9 +13,15 @@
   --hilite: #F6FAC8;
   --track: #E3EDF5;
   --page: #0D1B2A;
-  --f-pixel: "DotGothic16", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-  --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  /* 全站統一用俐方體11號（像素字）；缺字（▶◀、表情符號）由系統字型補 */
+  --f-pixel: "Cubic 11", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --f-body: var(--f-pixel);
   --px: 3px;            /* 像素框粗細 */
+}
+@font-face {
+  font-family: "Cubic 11";
+  src: url("../assets/fonts/Cubic_11.woff2") format("woff2"), url("../assets/fonts/Cubic_11.woff") format("woff");
+  font-display: swap;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -23,6 +29,8 @@ body {
   background: var(--page);
   color: var(--ink);
   font-family: var(--f-body);
+  font-synthesis: none;              /* 像素字不要瀏覽器假粗體／假斜體，會糊掉 */
+  -webkit-font-smoothing: none;
   -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: inherit; }
