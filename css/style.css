@@ -449,3 +449,16 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
   body.no-anim .cover-art .cover-char, body.no-anim .cover-art .cover-start,
   body .cover-art .cover-char, body .cover-art .cover-start { animation: none !important; }
 }
+
+/* 對話框裝飾（12/6 客戶 GIF，tools/make_deco.py 拆成兩張 5 格序列圖）：
+   冰淇淋中心壓在對話框左上角、星星沿上緣；兩個小泡泡坐在對話框上緣右側，都不擋到聊天內容 */
+.vn-deco { position: absolute; pointer-events: none; }
+.vn-deco i { position: absolute; display: block; image-rendering: pixelated; background-repeat: no-repeat;
+  background-size: 500% 100%; animation: deco-frames .5s steps(5) infinite; }
+.vn-deco-l { left: 0; top: 0; width: 62%; aspect-ratio: 465 / 228; background-image: url("../assets/scenes/deco_l.png");
+  transform: translate(-9.68%, -15.35%); }
+.vn-deco-r { right: 3%; bottom: 100%; width: 15%; aspect-ratio: 94 / 144; background-image: url("../assets/scenes/deco_r.png");
+  transform: translateY(14%); }
+@keyframes deco-frames { from { background-position-x: 0%; } to { background-position-x: 125%; } }
+body.no-anim .vn-deco i { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .vn-deco i { animation: none; } }
