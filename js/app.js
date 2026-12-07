@@ -262,7 +262,6 @@
         <button type="button" class="vn-hot vn-music${Sound.enabled ? "" : " is-off"}" style="${geoStyle(G.music)}"
                 aria-label="聲音開關" aria-pressed="${Sound.enabled}"></button>
         ${inner}
-        <div class="vn-deco" style="${geoStyle(G.box)}" aria-hidden="true"><i class="vn-deco-l"></i><i class="vn-deco-r"></i></div>
       </div>`;
   }
 
