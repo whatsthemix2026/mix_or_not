@@ -465,7 +465,7 @@ body.no-anim .vn-rise { animation: none; }
 .stage.bg-result { background: #C4E9F9; background-image:
   linear-gradient(#D9F2FC 2px, transparent 2px), linear-gradient(90deg, #D9F2FC 2px, transparent 2px);
   background-size: 18px 18px; }
-.stage.bg-result .view { padding: 0; }
+.stage.bg-result .view { padding: 0; container-type: inline-size; }   /* .rs 自己的間距(cqw)以畫面寬度為準；沒有這行，電腦上會被當成整個螢幕寬 */
 .stage.bg-result .toggles { display: none; }
 .rs { --ink2: #315670; --peach: #F9AD7C; --cream: #FFFAF3;
   container-type: inline-size; width: min(100%, 680px); height: 100%; margin: 0 auto;
