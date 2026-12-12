@@ -594,6 +594,7 @@
     const g = cv.getContext("2d");
     try { await document.fonts.load('40px "Cubic 11"'); await document.fonts.ready; } catch (e) {}
     const font = size => `${size}px "Cubic 11","PingFang TC","Microsoft JhengHei",sans-serif`;
+    const plain = size => `${size}px "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif`;   // 介紹內文用一般字體
     const INK = "#315670", PEACH = "#F9AD7C", CREAM = "#FFFAF3";
     // 淡藍格子底
     g.fillStyle = "#C4E9F9"; g.fillRect(0, 0, W, H);
@@ -654,7 +655,7 @@
     // 字從 32px 往下縮，直到三段都放得進卡片
     let size = 32, layout;
     for (; size >= 22; size -= 2) {
-      g.font = font(size);
+      g.font = plain(size);
       layout = sections.map(([h, t]) => [h, wrapText(g, t, cw - 100)]);
       const need = layout.reduce((sum, [h, ls]) => sum + (h ? size * 1.4 + 18 : 0) + ls.length * size * 1.38 + 26, 0);
       if (need <= ch - 30 - top) break;
@@ -662,7 +663,7 @@
     let y = cy + top + 20 + size * 1.4;
     for (const [h, ls] of layout) {
       if (h) { g.fillStyle = "#111"; g.font = font(Math.round(size * 1.35)); g.fillText(h, cx + 50, y); y += size * 1.4 + 18; }
-      g.fillStyle = INK; g.font = font(size);
+      g.fillStyle = INK; g.font = plain(size);
       for (const l of ls) { g.fillText(l, cx + 50, y); y += size * 1.38; }
       y += 26;
     }

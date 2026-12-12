@@ -16,6 +16,7 @@
   /* 全站統一用俐方體11號（像素字）；缺字（▶◀、表情符號）由系統字型補 */
   --f-pixel: "Cubic 11", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --f-body: var(--f-pixel);
+  --f-plain: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;   /* 一般字體：結果頁長內文 */
   --px: 3px;            /* 像素框粗細 */
 }
 @font-face {
@@ -506,6 +507,8 @@ body.no-anim .vn-rise { animation: none; }
 .rs-scroll:focus-visible { outline: 3px solid #0099DB; outline-offset: -3px; }
 .rs-scroll h3 { margin: 0 0 1cqw; color: #111; font-family: var(--f-pixel); font-weight: 400; font-size: 4.8cqw; }
 .rs-scroll p { margin: 0 0 4cqw; }
+/* 結果頁介紹內文用一般字體（標題仍是像素字） */
+.rs-scroll > p { font-family: var(--f-plain); font-size: 3.9cqw; line-height: 1.75; letter-spacing: .02em; }
 .rs-actions { display: flex; justify-content: flex-end; gap: 2.4cqw; }
 .rs-btn { padding: 1.8cqw 4cqw; background: var(--peach); color: #fff; border: 0; box-shadow: .8cqw .8cqw 0 #E08A55;
   font-family: var(--f-pixel); font-size: 4.6cqw; cursor: pointer; }
