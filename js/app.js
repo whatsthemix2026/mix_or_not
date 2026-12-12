@@ -525,7 +525,7 @@
           <h2 id="rs-type-name" class="rs-type">${esc(T.name)}</h2>
         </div>
         <div class="rs-card">
-          <span class="rs-tab" aria-hidden="true"></span>
+          <span class="rs-tab2" aria-hidden="true"></span><span class="rs-tab" aria-hidden="true"></span>
           <div class="rs-scroll" tabindex="0" aria-label="人格介紹">
             ${C ? `
             <h3>你的自然象徵：</h3><p>${esc(C.nature)}</p>
@@ -603,8 +603,16 @@
     const win = (x, y, w, h) => {                      // 有標題列的小視窗
       g.fillStyle = PEACH; g.fillRect(x, y, w, h);
       g.fillStyle = CREAM; g.fillRect(x + 6, y + 36, w - 12, h - 42);
-      g.fillStyle = "#fff";
-      [0, 1, 2].forEach(i => g.fillRect(x + w - 34 - i * 30, y + 8, 22, 20));
+      [0, 1, 2].forEach(i => {                       // 右上的 ＿ □ ×（由右到左：× □ ＿）
+        const bx = x + w - 34 - i * 30, by = y + 7;
+        g.fillStyle = "#8A6A55"; g.fillRect(bx - 2, by - 2, 26, 26);
+        g.fillStyle = "#fff"; g.fillRect(bx, by, 22, 22);
+        g.fillStyle = "#333";
+        if (i === 2) g.fillRect(bx + 4, by + 15, 14, 4);
+        if (i === 1) { g.fillRect(bx + 4, by + 4, 14, 5); g.fillRect(bx + 4, by + 4, 3, 14); g.fillRect(bx + 15, by + 4, 3, 14); g.fillRect(bx + 4, by + 16, 14, 2); }
+        if (i === 0) { g.save(); g.translate(bx + 11, by + 11);
+          [45, -45].forEach(d => { g.save(); g.rotate(d * Math.PI / 180); g.fillRect(-2, -8, 4, 16); g.restore(); }); g.restore(); }
+      });
     };
     // 名字視窗（後面再疊一個）
     win(70, 150, 480, 260);
