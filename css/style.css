@@ -503,3 +503,15 @@ body.no-anim .vn-rise { animation: none; }
 .rs-btn:hover { background: #FBB990; }
 .rs-btn:active { transform: translate(.6cqw, .6cqw); box-shadow: .2cqw .2cqw 0 #E08A55; }
 .rs-btn:focus-visible { outline: 3px solid #0099DB; outline-offset: 2px; }
+/* 結果頁捲動區下面：刻板印象標籤、大家的選擇（沿用舊樣式，改用新配色與 cqw 字級） */
+.rs-scroll h3 + .label-peel, .rs-scroll h3 + .stats { margin-bottom: 4cqw; }
+.rs-scroll .label-peel { width: 100%; font-size: 3.7cqw; }
+.rs-scroll .label-front, .rs-scroll .label-back { padding: 3.4cqw 3cqw; font-size: 3.8cqw; border-color: var(--peach); }
+.rs-scroll .label-back b { font-size: 8cqw; color: var(--ink2); }
+.rs-scroll .label-front small, .rs-scroll .label-back small, .rs-scroll .muted { font-size: 3cqw; }
+.rs-scroll .stat-big { font-size: 3.8cqw; }
+.rs-scroll .stat-big b { font-size: 5.4cqw; }
+.rs-scroll .qstats li { font-size: 3.2cqw; grid-template-columns: minmax(0, 1fr) 22cqw 3em; }
+.rs-scroll .track { height: 2.4cqw; background: #F3E3D6; }
+.rs-scroll .track i { background: var(--peach); }
+.rs-char-name.is-long { font-size: 5.2cqw; white-space: nowrap; }

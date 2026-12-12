@@ -511,7 +511,7 @@
             <div class="rs-win rs-win-back" aria-hidden="true"><span class="rs-ctl"><i></i><i></i><i></i></span></div>
             <div class="rs-win rs-win-front">
               <span class="rs-ctl" aria-hidden="true"><i></i><i></i><i></i></span>
-              <p class="rs-char-name">${esc(C ? C.name : T.emoji)}</p>
+              <p class="rs-char-name${C && [...C.name].length > 5 ? " is-long" : ""}">${esc(C ? C.name : T.emoji)}</p>
               <p class="rs-tags">${esc(tags.slice(0, half).join(" "))}<br>${esc(tags.slice(half).join(" "))}</p>
             </div>
           </div>
@@ -531,6 +531,13 @@
             <h3>你的自然象徵：</h3><p>${esc(C.nature)}</p>
             <h3>你是這樣的人</h3><p>${esc(C.about)}</p>
             <h3>但有時候……</h3><p>${esc(C.flip)}</p>` : `<p>${esc(T.desc)}</p>`}
+            <h3>別人可能這樣看你</h3>
+            <button type="button" class="label-peel" aria-expanded="false">
+              <span class="label-front">${esc(T.stereotype)}<small>點一下，撕開標籤</small></span>
+              <span class="label-back" hidden><b>${esc(T.fact.num)}</b>${esc(T.fact.text)}<small>資料來源：本專題田野調查</small></span>
+            </button>
+            <h3>大家的選擇</h3>
+            <div id="stats" class="stats"><p class="muted">統計載入中…</p></div>
           </div>
         </div>
         <div class="rs-actions">
@@ -541,7 +548,41 @@
 
     $("#btn-again").addEventListener("click", () => { state.answers = {}; state.history = []; go(0, false); });
     $("#btn-save").addEventListener("click", () => saveImage(res));
-    Stats.submit(answerList, res.type);               // 統計照常記錄（結果頁不顯示）
+    const peel = view.querySelector(".label-peel");
+    peel.addEventListener("click", () => {
+      const open = peel.getAttribute("aria-expanded") === "true";
+      peel.setAttribute("aria-expanded", String(!open));
+      peel.querySelector(".label-front").hidden = !open;
+      peel.querySelector(".label-back").hidden = open;
+      peel.classList.toggle("is-peeled", !open);
+    });
+    Stats.submit(answerList, res.type).finally(() =>
+      Stats.load(answerList, res.type).then(st => renderStats(st, answerList, res.type)));
+  }
+
+  function renderStats(st, answerList, type) {
+    const box = $("#stats");
+    if (!box) return;
+    if (st.error) {
+      box.innerHTML = `<p class="muted">統計暫時讀取不到，請稍後再看看。</p>`;
+      return;
+    }
+    const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
+    const typeShare = pct(st.types[type] || 0, st.total);
+    const rows = QUESTION_IDS.map((id, i) => {
+      const counts = st.questions[id] || [];
+      const sum = counts.reduce((a, b) => a + b, 0);
+      const mine = answerList[i];
+      return `<li><span class="sq">${i + 1}. ${esc(QUESTIONS[id].options[mine][0])}</span>
+        <span class="track"><i style="width:${pct(counts[mine] || 0, sum)}%"></i></span>
+        <span class="num">${pct(counts[mine] || 0, sum)}%</span></li>`;
+    }).join("");
+    box.innerHTML = `
+      ${st.demo ? `<p class="demo-tag">示範數據（統計後台尚未接上）</p>` : ""}
+      <p class="stat-big">目前 <b>${st.total.toLocaleString()}</b> 人測驗<br>
+        <b>${typeShare}%</b> 的人跟你一樣是 ${TYPES[type].emoji} ${TYPES[type].name}</p>
+      <p class="muted">每一題跟你選一樣的人：</p>
+      <ol class="qstats">${rows}</ol>`;
   }
 
   // ---------- 存成圖片（長按儲存） ----------
