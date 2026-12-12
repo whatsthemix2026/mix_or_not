@@ -1,7 +1,7 @@
 // 即時統計：把作答送到 Google Apps Script，並取回大家的統計
 // 部署好 Apps Script 後，把網址貼到 STATS_ENDPOINT（見 README.md）
 // 留空時使用示範數據，畫面上會標示「示範數據」
-window.STATS_ENDPOINT = "https://script.google.com/macros/s/AKfycbzTJxrYwG__5aOVpoX67xbP4Cs0dysjZfoT1ZY7ecjome0Upukjlpecol63quYbcd6reA/exec";
+window.STATS_ENDPOINT = "https://script.google.com/macros/s/AKfycbxlgi8gHl2IGTZW-GIOMm-kwhYNEsM56SDmPqyl1lSC-eML3k7zVNbhqUVd8wk4qr_9Dw/exec";
 
 window.Stats = (function () {
   const SUBMITTED_KEY = "mix_submitted_v1";
