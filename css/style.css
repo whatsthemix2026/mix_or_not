@@ -449,3 +449,57 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
   body.no-anim .cover-art .cover-char, body.no-anim .cover-art .cover-start,
   body .cover-art .cover-char, body .cover-art .cover-start { animation: none !important; }
 }
+
+/* ---------- 12/12 手機版設計稿 ---------- */
+.vn-art.is-m .vn-bar i { background-image: url("../assets/scenes/bar_fill_m.png"); }
+/* 牛排盤：由下往上淡入 */
+.vn-rise { position: absolute; image-rendering: pixelated; pointer-events: none; animation: rise-in 1.1s steps(10) .15s both; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(18%); } to { opacity: 1; transform: none; } }
+body.no-anim .vn-rise { animation: none; }
+.stage.bg-trans.is-night { background: #0E0A55; }
+/* 孵蛋頁出題時：深色遮罩只蓋到對話框上面，題目放在對話框裡 */
+.hatch.is-asking { bottom: 49%; cursor: default; }
+.hatch.is-asking .hatch-stage { width: 40cqw; height: 40cqw; }
+
+/* 結果頁：淡藍格子底、桃色小視窗、可捲動的介紹卡 */
+.stage.bg-result { background: #C4E9F9; background-image:
+  linear-gradient(#D9F2FC 2px, transparent 2px), linear-gradient(90deg, #D9F2FC 2px, transparent 2px);
+  background-size: 18px 18px; }
+.stage.bg-result .view { padding: 0; }
+.stage.bg-result .toggles { display: none; }
+.rs { --ink2: #315670; --peach: #F9AD7C; --cream: #FFFAF3;
+  container-type: inline-size; width: min(100%, 680px); height: 100%; margin: 0 auto;
+  display: flex; flex-direction: column; padding: 4cqw 4cqw 3cqw; gap: 2.4cqw; color: var(--ink2); }
+.rs-top { position: relative; display: flex; align-items: flex-end; min-height: 50cqw; }
+.rs-wins { position: relative; width: 54%; padding: 7cqw 0 0 6cqw; z-index: 1; }
+.rs-win { position: relative; background: var(--cream); border: .8cqw solid var(--peach); border-top-width: 4.4cqw; }
+.rs-win-back { position: absolute; left: 0; top: 0; width: calc(100% - 6cqw); height: 26cqw; }
+.rs-win-front { padding: 3cqw 2cqw 3.4cqw; text-align: center; }
+.rs-ctl { position: absolute; right: .6cqw; top: -3.8cqw; display: flex; gap: .6cqw; }
+.rs-ctl i { width: 2.8cqw; height: 2.6cqw; background: #fff; border: .3cqw solid #8a6a55; }
+.rs-char-name { margin: 0 0 1.4cqw; font-size: 6.6cqw; line-height: 1.2; }
+.rs-tags { margin: 0; font-size: 4.2cqw; line-height: 1.45; }
+.rs-figure { position: absolute; right: 0; top: 0; bottom: -4cqw; width: 50%; display: flex; flex-direction: column; align-items: flex-end; }
+.rs-figure img { width: 44cqw; height: 44cqw; margin: auto 0 0; object-fit: contain; }
+.rs-quote { position: relative; margin: 0; max-width: 100%; padding: 1.6cqw 2.6cqw; background: #fff; border: .7cqw solid var(--peach);
+  font-size: 3.4cqw; line-height: 1.45; text-align: center; animation: pop .4s steps(4) both; }
+.rs-quote::after { content: ""; position: absolute; right: 18%; bottom: -3.2cqw; border: 1.6cqw solid transparent;
+  border-top-color: var(--peach); border-left-color: var(--peach); }
+.rs-title { position: relative; z-index: 1; padding-left: 4cqw; text-align: left; }
+.rs-pair { margin: 0; font-size: 4.2cqw; }
+.rs-type { margin: 0; font-family: var(--f-pixel); font-weight: 400; font-size: 11cqw; line-height: 1.15; letter-spacing: .06em; }
+.rs-card { position: relative; flex: 1; min-height: 40cqw; display: flex; margin-top: 3cqw;
+  background: var(--cream); border: .8cqw solid var(--peach); }
+.rs-tab { position: absolute; left: -.8cqw; top: -4.4cqw; width: 30%; height: 4.4cqw; background: var(--cream);
+  border: .8cqw solid var(--peach); border-bottom: 0; }
+.rs-scroll { flex: 1; overflow-y: auto; padding: 3.4cqw 4cqw; font-size: 3.7cqw; line-height: 1.6;
+  scrollbar-color: #8FB7D6 #E6E2E1; }
+.rs-scroll:focus-visible { outline: 3px solid #0099DB; outline-offset: -3px; }
+.rs-scroll h3 { margin: 0 0 1cqw; color: #111; font-family: var(--f-pixel); font-weight: 400; font-size: 4.8cqw; }
+.rs-scroll p { margin: 0 0 4cqw; }
+.rs-actions { display: flex; justify-content: flex-end; gap: 2.4cqw; }
+.rs-btn { padding: 1.8cqw 4cqw; background: var(--peach); color: #fff; border: 0; box-shadow: .8cqw .8cqw 0 #E08A55;
+  font-family: var(--f-pixel); font-size: 4.6cqw; cursor: pointer; }
+.rs-btn:hover { background: #FBB990; }
+.rs-btn:active { transform: translate(.6cqw, .6cqw); box-shadow: .2cqw .2cqw 0 #E08A55; }
+.rs-btn:focus-visible { outline: 3px solid #0099DB; outline-offset: 2px; }

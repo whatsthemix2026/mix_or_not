@@ -245,17 +245,25 @@
     return Promise.all([shake("soy"), wait(120).then(() => shake("ketchup"))]);
   }
 
+  // 12/12 手機版設計稿畫的場景（js/scenes_m.js）進度條、對話框位置不同
+  function sceneGeo(bg) {
+    const G = window.SCENE_GEO, M = window.SCENE_GEO_M;
+    return M && M.scenes.includes(bg) ? Object.assign({}, G, M, { mobile: true }) : G;
+  }
+
   function vnFrame(bgName, inner) {
-    const G = window.SCENE_GEO;
+    const G = sceneGeo(bgName);
+    const rise = G.mobile && G.rise[bgName];
     const progress = answeredCount() / QUESTION_IDS.length * 100;
     stage.className = "stage bg-vn";
     // 用完整網址：CSS 變數裡的相對路徑會被當成相對於 css/ 資料夾
     stage.style.setProperty("--vn-bg", `url("${new URL(SCENE_DIR + bgName + ".png", location.href).href}")`);
     return `
-      <div class="vn-art">
+      <div class="vn-art${G.mobile ? " is-m" : ""}">
         <img class="vn-bg" src="${SCENE_DIR + bgName}.png" alt="">
         ${fxHtml(bgName)}
-        <div class="vn-dither" style="${geoStyle(G.box)};--tint:${((G.fx || {})[bgName] || {}).tint || "#c9d3dd"}"></div>
+        ${rise ? `<img class="vn-rise" src="${SCENE_DIR + rise.src}" style="${geoStyle(rise)}" alt="">` : ""}
+        ${G.mobile ? "" : `<div class="vn-dither" style="${geoStyle(G.box)};--tint:${((G.fx || {})[bgName] || {}).tint || "#c9d3dd"}"></div>`}
         <div class="vn-bar" style="${geoStyle(G.bar)}" role="progressbar" aria-label="作答進度"
              aria-valuenow="${answeredCount()}" aria-valuemax="${QUESTION_IDS.length}"><i style="clip-path:inset(0 ${(100 - progress).toFixed(2)}% 0 0)"></i></div>
         <button type="button" class="vn-hot vn-back" style="${geoStyle(G.back)}" aria-label="上一頁" ${hasPrevPage() ? "" : "disabled"}></button>
@@ -276,8 +284,17 @@
       <span class="chat-name">${esc(who)}</span><p class="chat-bubble px-box">${esc(l.text)}</p></div>`;
   }
 
+  function askHtml(id, isNew) {
+    const q = QUESTIONS[id], chosen = state.answers[id];
+    return `<div class="chat-q${isNew ? " is-new" : ""}"><p class="vn-q">${esc(q.prompt)}</p>
+      <div class="vn-choices" role="group" aria-label="選項">
+        ${q.options.map((o, k) => `<button type="button" class="vn-choice${chosen === k ? " is-chosen" : ""}" data-i="${k}">
+          <span class="letter">[${LETTERS[k]}]</span>${esc(o[0])}</button>`).join("")}
+      </div></div>`;
+  }
+
   function renderVN(s) {
-    const G = window.SCENE_GEO;
+    const G = sceneGeo(s.bg);
     const lines = s.lines || [];
     const q = s.id ? QUESTIONS[s.id] : null;
     if (!lines.length && !q) { nextStep(); return; }
@@ -310,14 +327,7 @@
       let html = lines.slice(0, Math.min(i + 1, lines.length))
         .map((l, k) => chatHtml(l, isNew && k === i)).join("");
       const asking = q && i >= lines.length;
-      if (asking) {
-        const chosen = state.answers[s.id];
-        html += `<div class="chat-q${isNew ? " is-new" : ""}"><p class="vn-q">${esc(q.prompt)}</p>
-          <div class="vn-choices" role="group" aria-label="選項">
-            ${q.options.map((o, k) => `<button type="button" class="vn-choice${chosen === k ? " is-chosen" : ""}" data-i="${k}">
-              <span class="letter">[${LETTERS[k]}]</span>${esc(o[0])}</button>`).join("")}
-          </div></div>`;
-      }
+      if (asking) html += askHtml(s.id, isNew);
       chat.innerHTML = html;
       tap.hidden = asking;
       backHot.disabled = i === 0 && !hasPrevPage();
@@ -357,7 +367,7 @@
 
   // ---------- 小轉場 ----------
   function renderTrans(s) {
-    stage.className = "stage bg-trans";
+    stage.className = "stage bg-trans" + (s.night ? " is-night" : "");
     view.innerHTML = `<div class="trans-card" role="status"><p>${esc(s.text)}</p><span class="trans-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
       <button type="button" class="scene-skip">跳過 ▶</button>`;
     const go2 = () => { clearTimeout(sceneTimer); nextStep(); };
@@ -366,40 +376,54 @@
     sceneTimer = setTimeout(nextStep, state.noAnim ? 600 : 2200);
   }
 
-  // ---------- 蛋裂開：孵出測驗結果的角色 ----------
-  function renderHatch() {
-    const res = computeResult(state.answers);
-    const T = TYPES[res.type], C = T.character;
+  // ---------- 蛋裂開：蛋搖晃時出最後一題，答完孵出測驗結果的角色 ----------
+  function renderHatch(s) {
+    const id = s.id && QUESTIONS[s.id] ? s.id : null;
+    const G = sceneGeo("eggstall");
     view.innerHTML = vnFrame("eggstall", `
-      <div class="hatch">
+      <div class="hatch${id ? " is-asking" : ""}">
         <div class="hatch-stage">
           <img class="hatch-egg" src="${SCENE_DIR}egg.png" alt="精靈蛋">
-          <img class="hatch-char" src="${esc(C ? C.img : "")}" alt="" hidden>
+          <img class="hatch-char" alt="" hidden>
           <div class="hatch-flash" hidden></div>
         </div>
         <p class="hatch-text">咦？蛋在動……</p>
         <button type="button" class="btn-main hatch-go" hidden>看看我的結果 ▶</button>
-      </div>`);
+      </div>
+      ${id ? `<div class="vn-box hatch-ask" style="${geoStyle(G.text)}"><div class="vn-chat">${askHtml(id, true)}</div></div>` : ""}`);
     view.querySelector(".vn-back").addEventListener("click", e => { e.stopPropagation(); goBackPage(); });
     view.querySelector(".vn-music").addEventListener("click", e => { e.stopPropagation(); toggleMusic(); });
+    const hatch = view.querySelector(".hatch"), ask = view.querySelector(".hatch-ask");
     const egg = view.querySelector(".hatch-egg"), ch = view.querySelector(".hatch-char");
     const flash = view.querySelector(".hatch-flash"), text = view.querySelector(".hatch-text");
     const btn = view.querySelector(".hatch-go");
     let done = false;
     function reveal() {
-      if (done) return;
+      if (done || (id && state.answers[id] === undefined)) return;
       done = true;
       clearTimeout(sceneTimer);
+      const T = TYPES[computeResult(state.answers).type], C = T.character;
+      if (ask) ask.remove();
+      hatch.classList.remove("is-asking");
       Sound.sfx("hatch");
       flash.hidden = false;
       egg.hidden = true;
-      if (C) ch.hidden = false;
+      if (C) { ch.src = C.img; ch.hidden = false; }
       text.textContent = `孵出來了！是「${C ? C.name : T.name}」！`;
       btn.hidden = false;
     }
     Sound.sfx("wobble");                               // 蛋在動
-    sceneTimer = setTimeout(reveal, state.noAnim ? 400 : 2400);
-    view.querySelector(".hatch").addEventListener("click", reveal);   // 點一下可以直接孵
+    if (id) {
+      Sound.sfx("line");
+      ask.querySelectorAll(".vn-choice").forEach(b => b.addEventListener("click", e => {
+        e.stopPropagation();
+        state.answers[id] = Number(b.dataset.i);
+        reveal();
+      }));
+    } else {
+      sceneTimer = setTimeout(reveal, state.noAnim ? 400 : 2400);
+    }
+    hatch.addEventListener("click", reveal);           // 沒有題目時，點一下可以直接孵
     btn.addEventListener("click", e => { e.stopPropagation(); nextStep(); });
   }
 
@@ -424,8 +448,8 @@
   }
 
   // ---------- 計分與同分規則 ----------
-  // 1. 最高分同分時，Q13 選的人格優先
-  // 2. 仍同分，從 Q12 往前看每題選項給哪個同分人格較多分
+  // 1. 最高分同分時，最後一題（Q12）選的人格優先
+  // 2. 仍同分，從 Q11 往前看每題選項給哪個同分人格較多分
   function computeResult(answers) {
     const scores = Object.fromEntries(TYPE_ORDER.map(t => [t, 0]));
     QUESTION_IDS.forEach(id => {
@@ -476,140 +500,124 @@
     const res = computeResult(state.answers);
     const T = TYPES[res.type];
     const C = T.character;
-    const maxScore = Math.max(...Object.values(res.scores), 1);
-    const tieNote = res.tieBreak
-      ? `<p class="tie-note">你的 ${res.tieBreak.tied.map(t => TYPES[t].emoji + TYPES[t].name).join("、")} 同分，依${res.tieBreak.by === "rank" ? "田調排名" : " " + res.tieBreak.by + " 的選擇"}決定。</p>`
-      : "";
+    stage.className = "stage bg-result";
+    const tags = (C ? C.traits : T.keywords).map(k => "#" + k);
+    const half = Math.ceil(tags.length / 2);
 
     view.innerHTML = `
-      <section class="res-card" aria-labelledby="res-name">
-        <p class="res-eyebrow">你的吃法人格是</p>
-        <h2 id="res-name">${esc(T.name)}</h2>
-        ${C ? `
-        <div class="res-char"><img src="${esc(stillOnly() ? (C.still || C.img) : C.img)}" alt="${esc(C.name)}（${esc(C.pair)}）"></div>
-        <p class="char-name">${esc(C.name)}<small>${esc(C.pair)}</small></p>
-        <p class="char-quote">「${esc(C.quote)}」</p>` : `
-        <div class="res-char is-empty" aria-hidden="true"><span>${T.emoji}</span><small>角色圖待定</small></div>`}
-        <p class="res-kw">${(C ? C.traits : T.keywords).map(k => `<span>${esc(k)}</span>`).join("")}</p>
-        <p class="res-desc">${esc(T.desc)}</p>
-        ${C ? `
-        <details class="char-more">
-          <summary>看完整介紹</summary>
-          <h4>你是這樣的人</h4><p>${esc(C.about)}</p>
-          <h4>但有時候……</h4><p>${esc(C.flip)}</p>
-          <h4>你的自然象徵</h4><p>${esc(C.nature)}</p>
-        </details>` : ""}
-        ${tieNote}
-        <div class="bars">${TYPE_ORDER.map(t => `
-          <div class="brow${t === res.type ? " is-top" : ""}">
-            <span>${TYPES[t].emoji} ${TYPES[t].name}</span>
-            <span class="track"><i style="width:${res.scores[t] / maxScore * 100}%"></i></span>
-            <span class="num">${res.scores[t]}</span>
-          </div>`).join("")}
+      <section class="rs" aria-labelledby="rs-type-name">
+        <div class="rs-top">
+          <div class="rs-wins">
+            <div class="rs-win rs-win-back" aria-hidden="true"><span class="rs-ctl"><i></i><i></i><i></i></span></div>
+            <div class="rs-win rs-win-front">
+              <span class="rs-ctl" aria-hidden="true"><i></i><i></i><i></i></span>
+              <p class="rs-char-name">${esc(C ? C.name : T.emoji)}</p>
+              <p class="rs-tags">${esc(tags.slice(0, half).join(" "))}<br>${esc(tags.slice(half).join(" "))}</p>
+            </div>
+          </div>
+          <div class="rs-figure">
+            ${C ? `<p class="rs-quote">${esc(C.quote)}</p>
+            <img src="${esc(stillOnly() ? (C.still || C.img) : C.img)}" alt="${esc(C.name)}（${esc(C.pair)}）">` : ""}
+          </div>
         </div>
-      </section>
+        <div class="rs-title">
+          ${C ? `<p class="rs-pair">${esc(C.pair)}</p>` : ""}
+          <h2 id="rs-type-name" class="rs-type">${esc(T.name)}</h2>
+        </div>
+        <div class="rs-card">
+          <span class="rs-tab" aria-hidden="true"></span>
+          <div class="rs-scroll" tabindex="0" aria-label="人格介紹">
+            ${C ? `
+            <h3>你的自然象徵：</h3><p>${esc(C.nature)}</p>
+            <h3>你是這樣的人</h3><p>${esc(C.about)}</p>
+            <h3>但有時候……</h3><p>${esc(C.flip)}</p>` : `<p>${esc(T.desc)}</p>`}
+          </div>
+        </div>
+        <div class="rs-actions">
+          <button type="button" class="rs-btn" id="btn-save">儲存圖片</button>
+          <button type="button" class="rs-btn" id="btn-again">再玩一次</button>
+        </div>
+      </section>`;
 
-      <section class="res-card label-card" aria-label="標籤與數據">
-        <h3>別人可能這樣看你</h3>
-        <button type="button" class="label-peel" aria-expanded="false">
-          <span class="label-front">${esc(T.stereotype)}<small>點一下，撕開標籤</small></span>
-          <span class="label-back" hidden><b>${esc(T.fact.num)}</b>${esc(T.fact.text)}<small>資料來源：本專題田野調查</small></span>
-        </button>
-      </section>
-
-      <section class="res-card" aria-label="大家的選擇">
-        <h3>大家的選擇</h3>
-        <div id="stats" class="stats"><p class="muted">統計載入中…</p></div>
-      </section>
-
-      <div class="res-actions">
-        <button type="button" class="btn-main" id="btn-save">存成圖片</button>
-        <button type="button" class="btn-sub" id="btn-again">再玩一次</button>
-      </div>`;
-
-    const peel = view.querySelector(".label-peel");
-    peel.addEventListener("click", () => {
-      const open = peel.getAttribute("aria-expanded") === "true";
-      peel.setAttribute("aria-expanded", String(!open));
-      peel.querySelector(".label-front").hidden = !open;
-      peel.querySelector(".label-back").hidden = open;
-      peel.classList.toggle("is-peeled", !open);
-    });
     $("#btn-again").addEventListener("click", () => { state.answers = {}; state.history = []; go(0, false); });
     $("#btn-save").addEventListener("click", () => saveImage(res));
-
-    Stats.submit(answerList, res.type).finally(() =>
-      Stats.load(answerList, res.type).then(st => renderStats(st, answerList, res.type)));
-  }
-
-  function renderStats(st, answerList, type) {
-    const box = $("#stats");
-    if (!box) return;
-    if (st.error) {
-      box.innerHTML = `<p class="muted">統計暫時讀取不到，請稍後再看看。</p>`;
-      return;
-    }
-    const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
-    const typeShare = pct(st.types[type] || 0, st.total);
-    const rows = QUESTION_IDS.map((id, i) => {
-      const counts = st.questions[id] || [];
-      const sum = counts.reduce((a, b) => a + b, 0);
-      const mine = answerList[i];
-      return `<li><span class="sq">${i + 1}. ${esc(QUESTIONS[id].options[mine][0])}</span>
-        <span class="track"><i style="width:${pct(counts[mine] || 0, sum)}%"></i></span>
-        <span class="num">${pct(counts[mine] || 0, sum)}%</span></li>`;
-    }).join("");
-    box.innerHTML = `
-      ${st.demo ? `<p class="demo-tag">示範數據（統計後台尚未接上）</p>` : ""}
-      <p class="stat-big">目前 <b>${st.total.toLocaleString()}</b> 人測驗<br>
-        <b>${typeShare}%</b> 的人跟你一樣是 ${TYPES[type].emoji} ${TYPES[type].name}</p>
-      <p class="muted">每一題跟你選一樣的人：</p>
-      <ol class="qstats">${rows}</ol>`;
+    Stats.submit(answerList, res.type);               // 統計照常記錄（結果頁不顯示）
   }
 
   // ---------- 存成圖片（長按儲存） ----------
   async function saveImage(res) {
-    const T = TYPES[res.type];
+    const T = TYPES[res.type], C = T.character;
     const W = 1080, H = 1920;
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
-    try { await document.fonts.ready; } catch (e) {}
-    const font = (size, w = 400) => `${w} ${size}px "DotGothic16","Noto Sans TC",sans-serif`;
-    const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#1E8FE0"); sky.addColorStop(0.62, "#8FD3FF"); sky.addColorStop(0.62, "#6FB34A"); sky.addColorStop(1, "#2F7A24");
-    g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    // 卡片
-    g.fillStyle = "#10243A"; g.fillRect(96, 196, 900, 1440);
-    g.fillStyle = "#FFFFFF"; g.fillRect(84, 184, 900, 1440);
-    g.textAlign = "center"; g.fillStyle = "#10243A";
-    g.font = font(44); g.fillText("你的吃法人格是", W / 2, 300);
-    const C = T.character;
+    try { await document.fonts.load('40px "Cubic 11"'); await document.fonts.ready; } catch (e) {}
+    const font = size => `${size}px "Cubic 11","PingFang TC","Microsoft JhengHei",sans-serif`;
+    const INK = "#315670", PEACH = "#F9AD7C", CREAM = "#FFFAF3";
+    // 淡藍格子底
+    g.fillStyle = "#C4E9F9"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#D9F2FC";
+    for (let x = 0; x < W; x += 36) g.fillRect(x, 0, 3, H);
+    for (let y = 0; y < H; y += 36) g.fillRect(0, y, W, 3);
+    const win = (x, y, w, h) => {                      // 有標題列的小視窗
+      g.fillStyle = PEACH; g.fillRect(x, y, w, h);
+      g.fillStyle = CREAM; g.fillRect(x + 6, y + 36, w - 12, h - 42);
+      g.fillStyle = "#fff";
+      [0, 1, 2].forEach(i => g.fillRect(x + w - 34 - i * 30, y + 8, 22, 20));
+    };
+    // 名字視窗（後面再疊一個）
+    win(70, 150, 480, 260);
+    win(120, 210, 480, 300);
+    g.textAlign = "center"; g.fillStyle = INK;
+    g.font = font(64); g.fillText(C ? C.name : T.emoji, 360, 330);
+    const tags = (C ? C.traits : T.keywords).map(k => "#" + k), half = Math.ceil(tags.length / 2);
+    g.font = font(40);
+    g.fillText(tags.slice(0, half).join(" "), 360, 400);
+    g.fillText(tags.slice(half).join(" "), 360, 452);
+    // 角色
     const img = C ? await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = C.still || C.img; }) : null;
     if (img) {
-      g.imageSmoothingEnabled = false;   // 像素角色放大保持清晰
-      const s = Math.min(380 / img.width, 330 / img.height);
-      g.drawImage(img, W / 2 - img.width * s / 2, 325, img.width * s, img.height * s);
-    } else {
-      g.font = font(220); g.fillText(T.emoji, W / 2, 560);
+      g.imageSmoothingEnabled = false;
+      const sc = Math.min(380 / img.width, 400 / img.height);
+      g.drawImage(img, 850 - img.width * sc / 2, 230, img.width * sc, img.height * sc);
     }
-    g.font = font(96); g.fillText(T.name, W / 2, 740);
-    g.font = font(44); g.fillStyle = "#51667A";
-    g.fillText(C ? C.name + "｜" + C.traits.slice(0, 3).join("・") : T.keywords.join("・"), W / 2, 810);
-    g.fillStyle = "#10243A"; g.font = font(42); g.fillText(T.desc, W / 2, 880);
-    const maxS = Math.max(...Object.values(res.scores), 1);
-    TYPE_ORDER.forEach((t, i) => {
-      const y = 990 + i * 110;
-      g.textAlign = "left"; g.font = font(40); g.fillStyle = "#10243A";
-      g.fillText(TYPES[t].emoji + " " + TYPES[t].name, 150, y + 34);
-      g.fillStyle = "#E3EDF5"; g.fillRect(500, y, 360, 40);
-      g.fillStyle = t === res.type ? "#C9D400" : "#1E8FE0"; g.fillRect(500, y, 360 * res.scores[t] / maxS, 40);
-      g.fillStyle = "#10243A"; g.textAlign = "right"; g.fillText(String(res.scores[t]), 940, y + 34);
-    });
-    g.textAlign = "center"; g.fillStyle = "#10243A"; g.font = font(40);
-    g.fillText(T.fact.num + " " + T.fact.text, W / 2, 1580);
-    g.fillStyle = "#FFFFFF"; g.font = font(64, 700); g.fillText("WHAT'S THE MIX ?", W / 2, 1780);
-    g.font = font(40); g.fillText("怎麼拌！？", W / 2, 1850);
+    // 台詞框
+    if (C) {
+      g.font = font(34);
+      const lines = wrapText(g, C.quote, 520);
+      const bw = Math.max(...lines.map(l => g.measureText(l).width)) + 60, bh = lines.length * 46 + 34;
+      const bx = Math.min(W - 40 - bw, 840 - bw / 2), by = 60;
+      g.fillStyle = PEACH; g.fillRect(bx - 5, by - 5, bw + 10, bh + 10);
+      g.fillStyle = "#fff"; g.fillRect(bx, by, bw, bh);
+      g.beginPath(); g.moveTo(bx + bw - 120, by + bh); g.lineTo(bx + bw - 90, by + bh + 34); g.lineTo(bx + bw - 80, by + bh); g.fill();
+      g.fillStyle = INK; g.textAlign = "center";
+      lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 52 + i * 46));
+    }
+    // 組合＋人格名稱
+    g.textAlign = "left"; g.fillStyle = INK;
+    if (C) { g.font = font(40); g.fillText(C.pair, 110, 610); }
+    g.font = font(110); g.fillText(T.name, 100, 740);
+    // 介紹卡
+    const cx = 60, cy = 800, cw = W - 120, ch = 950;
+    g.fillStyle = PEACH; g.fillRect(cx, cy, cw, ch);
+    g.fillStyle = CREAM; g.fillRect(cx + 6, cy + 6, cw - 12, ch - 12);
+    const sections = C ? [["你的自然象徵：", C.nature], ["你是這樣的人", C.about], ["但有時候……", C.flip]] : [["", T.desc]];
+    // 字從 32px 往下縮，直到三段都放得進卡片
+    let size = 32, layout;
+    for (; size >= 22; size -= 2) {
+      g.font = font(size);
+      layout = sections.map(([h, t]) => [h, wrapText(g, t, cw - 100)]);
+      const need = layout.reduce((sum, [h, ls]) => sum + (h ? size * 1.4 + 18 : 0) + ls.length * size * 1.38 + 26, 0);
+      if (need <= ch - 80) break;
+    }
+    let y = cy + 40 + size * 1.4;
+    for (const [h, ls] of layout) {
+      if (h) { g.fillStyle = "#111"; g.font = font(Math.round(size * 1.35)); g.fillText(h, cx + 50, y); y += size * 1.4 + 18; }
+      g.fillStyle = INK; g.font = font(size);
+      for (const l of ls) { g.fillText(l, cx + 50, y); y += size * 1.38; }
+      y += 26;
+    }
+    g.textAlign = "center"; g.fillStyle = INK; g.font = font(56); g.fillText("MIX OR NOT???  怎麼拌！？", W / 2, 1850);
 
     const url = cv.toDataURL("image/png");
     const dlg = $("#save-dialog");
@@ -617,11 +625,22 @@
     dlg.hidden = false;
     dlg.querySelector("button").focus();
   }
+  // 中文逐字斷行
+  function wrapText(g, text, maxW) {
+    const out = [];
+    let line = "";
+    for (const ch of String(text)) {
+      if (g.measureText(line + ch).width > maxW && line) { out.push(line); line = ""; }
+      line += ch;
+    }
+    if (line) out.push(line);
+    return out;
+  }
   $("#save-dialog button").addEventListener("click", () => { $("#save-dialog").hidden = true; });
 
   syncToggles();
   render();
 
-  // 給檢查用：window.__mix.computeResult
-  window.__mix = { computeResult, state };
+  // 給檢查用：window.__mix.computeResult、go(第幾步) 直接跳頁
+  window.__mix = { computeResult, state, go };
 })();

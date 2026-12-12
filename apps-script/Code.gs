@@ -2,7 +2,7 @@
  * 《怎麼拌！？》即時統計後台（Google Apps Script）
  * 部署步驟見 README.md。
  *
- * POST：收一筆作答 { answers: [13 個選項索引], result: "G|F|R|E|H" }，寫進試算表
+ * POST：收一筆作答 { answers: [12 個選項索引], result: "G|F|R|E|H" }，寫進試算表
  * GET ：回傳統計 { total, types: {G: n...}, questions: {Q1: [n, n, ...]...} }
  * GET ?page=admin：管理後台（只有專案帳號本人登入時能開，見 assertAdmin_）
  * 不收集任何個資，只記錄時間、答案、結果。
@@ -26,7 +26,7 @@ const BACKUP_SHEET = '備份';
 const LOG_SHEET = '操作紀錄';
 const TYPES = ['G', 'F', 'R', 'E', 'H'];
 const TYPE_NAMES = { G: '層次守護者', F: '融合創造者', R: '儀式體驗家', E: '嚐鮮探險家', H: '共感協調者' };
-const OPTION_COUNTS = [3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5]; // Q1～Q13 各題選項數
+const OPTION_COUNTS = [3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5]; // Q1～Q12 各題選項數（12/12 改成 12 題）
 const CACHE_SECONDS = 30;
 const TZ = 'Asia/Taipei';
 
