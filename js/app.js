@@ -520,13 +520,13 @@
             <img src="${esc(stillOnly() ? (C.still || C.img) : C.img)}" alt="${esc(C.name)}（${esc(C.pair)}）">` : ""}
           </div>
         </div>
-        <div class="rs-title">
-          ${C ? `<p class="rs-pair">${esc(C.pair)}</p>` : ""}
-          <h2 id="rs-type-name" class="rs-type">${esc(T.name)}</h2>
-        </div>
         <div class="rs-card">
           <span class="rs-tab2" aria-hidden="true"></span><span class="rs-tab" aria-hidden="true"></span>
           <div class="rs-scroll" tabindex="0" aria-label="人格介紹">
+            <div class="rs-title">
+              ${C ? `<p class="rs-pair">${esc(C.pair)}</p>` : ""}
+              <h2 id="rs-type-name" class="rs-type">${esc(T.name)}</h2>
+            </div>
             ${C ? `
             <h3>你的自然象徵：</h3><p>${esc(C.nature)}</p>
             <h3>你是這樣的人</h3><p>${esc(C.about)}</p>
@@ -642,14 +642,14 @@
       g.fillStyle = INK; g.textAlign = "center";
       lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 52 + i * 46));
     }
-    // 組合＋人格名稱
-    g.textAlign = "left"; g.fillStyle = INK;
-    if (C) { g.font = font(40); g.fillText(C.pair, 110, 610); }
-    g.font = font(110); g.fillText(T.name, 100, 740);
-    // 介紹卡
-    const cx = 60, cy = 800, cw = W - 120, ch = 950;
+    // 介紹卡（最上面是組合＋人格名稱）
+    const cx = 60, cy = 660, cw = W - 120, ch = 1110;
     g.fillStyle = PEACH; g.fillRect(cx, cy, cw, ch);
     g.fillStyle = CREAM; g.fillRect(cx + 6, cy + 6, cw - 12, ch - 12);
+    g.textAlign = "left"; g.fillStyle = INK;
+    if (C) { g.font = font(38); g.fillText(C.pair, cx + 50, cy + 70); }
+    g.font = font(96); g.fillText(T.name, cx + 44, cy + 170);
+    const top = 200;                                   // 名稱佔掉的高度
     const sections = C ? [["你的自然象徵：", C.nature], ["你是這樣的人", C.about], ["但有時候……", C.flip]] : [["", T.desc]];
     // 字從 32px 往下縮，直到三段都放得進卡片
     let size = 32, layout;
@@ -657,9 +657,9 @@
       g.font = font(size);
       layout = sections.map(([h, t]) => [h, wrapText(g, t, cw - 100)]);
       const need = layout.reduce((sum, [h, ls]) => sum + (h ? size * 1.4 + 18 : 0) + ls.length * size * 1.38 + 26, 0);
-      if (need <= ch - 80) break;
+      if (need <= ch - 30 - top) break;
     }
-    let y = cy + 40 + size * 1.4;
+    let y = cy + top + 20 + size * 1.4;
     for (const [h, ls] of layout) {
       if (h) { g.fillStyle = "#111"; g.font = font(Math.round(size * 1.35)); g.fillText(h, cx + 50, y); y += size * 1.4 + 18; }
       g.fillStyle = INK; g.font = font(size);

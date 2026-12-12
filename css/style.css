@@ -485,16 +485,16 @@ body.no-anim .vn-rise { animation: none; }
 .rs-ctl i:nth-child(3)::after { transform: rotate(-45deg); }
 .rs-char-name { margin: 0 0 1.4cqw; font-size: 6.6cqw; line-height: 1.2; }
 .rs-tags { margin: 0; font-size: 4.2cqw; line-height: 1.45; }
-.rs-figure { position: absolute; right: 0; top: 0; bottom: -4cqw; width: 50%; display: flex; flex-direction: column; align-items: flex-end; }
-.rs-figure img { width: 44cqw; height: 44cqw; margin: auto 0 0; object-fit: contain; }
+.rs-figure { position: absolute; right: 0; top: 0; bottom: 0; width: 50%; display: flex; flex-direction: column; align-items: flex-end; }
+.rs-figure img { width: 48cqw; height: 48cqw; margin: auto 0 0; object-fit: contain; }
 .rs-quote { position: relative; margin: 0; max-width: 100%; padding: 1.6cqw 2.6cqw; background: #fff; border: .7cqw solid var(--peach);
   font-size: 3.4cqw; line-height: 1.45; text-align: center; animation: pop .4s steps(4) both; }
 .rs-quote::after { content: ""; position: absolute; right: 18%; bottom: -3.2cqw; border: 1.6cqw solid transparent;
   border-top-color: var(--peach); border-left-color: var(--peach); }
-.rs-title { position: relative; z-index: 1; padding-left: 4cqw; text-align: left; }
+.rs-title { margin: 0 0 4cqw; padding-bottom: 3cqw; border-bottom: .5cqw dashed var(--peach); text-align: left; }
 .rs-pair { margin: 0; font-size: 4.2cqw; }
-.rs-type { margin: 0; font-family: var(--f-pixel); font-weight: 400; font-size: 11cqw; line-height: 1.15; letter-spacing: .06em; }
-.rs-card { position: relative; flex: 1; min-height: 40cqw; display: flex; margin-top: 3cqw;
+.rs-type { margin: 0; font-family: var(--f-pixel); font-weight: 400; font-size: 9.6cqw; color: var(--ink2); line-height: 1.15; letter-spacing: .06em; }
+.rs-card { position: relative; flex: 1; min-height: 40cqw; display: flex; margin-top: 8cqw;
   background: var(--cream); border: .8cqw solid var(--peach); }
 /* 介紹卡上緣的兩個資料夾分頁：左邊白色（跟卡片連在一起）、右邊桃色 */
 .rs-tab { position: absolute; z-index: 1; left: -.8cqw; top: -5cqw; width: 34%; height: 5.8cqw; background: var(--cream);
