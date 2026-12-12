@@ -146,6 +146,7 @@ window.QUESTION_IDS = Object.keys(window.QUESTIONS);
 //   hatch  蛋裂開：蛋搖晃時出最後一題，答完孵出測驗結果的角色
 //   result 結果頁
 // who：主角／老闆＝說話者名稱；sign＝路牌文字；sfx＝音效；narr＝旁白
+// react: "sauce"＝蛋餅頁選完先演淋醬；sauce[選項]＝演哪一種（0 淋醬油膏、1 兩種都淋、2 兩瓶輪流跳再隨機淋一種、3 搖頭）
 // sound：這句出現時另外播的音效（assets/audio/sfx-<名稱>.mp3），例如 griddle＝煎台
 window.SCRIPT = [
   { t: "cover" },
@@ -159,7 +160,7 @@ window.SCRIPT = [
       { who: "主角", text: "哇！好香啊！原來是賣蛋餅的！" },
       { who: "主角", text: "老闆，我要一份蛋餅！" },
       { who: "老闆", text: "收到！馬上好！" }] },
-  { t: "vn", bg: "eggroll", id: "Q1", lines: [
+  { t: "vn", bg: "eggroll", id: "Q1", react: "sauce", sauce: [0, 2, 1], lines: [
       { who: "narr", text: "蛋餅上桌了！桌上擺著一瓶番茄醬、一瓶醬油膏。此時你會選擇怎麼加呢？" }] },
   { t: "vn", bg: "exotic", id: "Q2", lines: [
       { who: "主角", text: "哇喔～這攤位真奇特，好多我沒看過的食物，看起來充滿了異國風味" }] },

@@ -212,7 +212,7 @@
     return h;
   }
 
-  // 蛋餅頁選完 Q2 的動作：A 醬油膏、B 兩種都加、C 兩瓶輪流跳一跳再隨機淋一種、D 兩瓶搖頭
+  // 蛋餅頁的淋醬動作（choice）：0 醬油膏、1 兩種都加、2 兩瓶輪流跳一跳再隨機淋一種、3 兩瓶搖頭；data.js 的 sauce 決定選項對應哪一種
   function sauceReact(choice) {
     const bottle = k => view.querySelector(`.fx-bottle[data-k="${k}"]`);
     const sauce = k => view.querySelector(`.fx-sauce[data-k="${k}"]`);
@@ -338,7 +338,7 @@
         if (s.react === "sauce" && !state.noAnim) {     // 蛋餅頁：先演淋醬，再換頁
           const here = state.step;
           chat.querySelectorAll(".vn-choice").forEach(x => { x.disabled = true; x.classList.toggle("is-chosen", x === b); });
-          sauceReact(k).then(() => setTimeout(() => { if (state.step === here) nextStep(); }, 350));
+          sauceReact(s.sauce ? s.sauce[k] : k).then(() => setTimeout(() => { if (state.step === here) nextStep(); }, 350));
         } else {
           nextStep();
         }
@@ -627,8 +627,8 @@
     const img = C ? await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = C.still || C.img; }) : null;
     if (img) {
       g.imageSmoothingEnabled = false;
-      const sc = Math.min(380 / img.width, 400 / img.height);
-      g.drawImage(img, 850 - img.width * sc / 2, 230, img.width * sc, img.height * sc);
+      const sc = Math.min(470 / img.width, 470 / img.height);
+      g.drawImage(img, 820 - img.width * sc / 2, 215, img.width * sc, img.height * sc);
     }
     // 台詞框
     if (C) {
@@ -643,7 +643,7 @@
       lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 52 + i * 46));
     }
     // 介紹卡（最上面是組合＋人格名稱）
-    const cx = 60, cy = 660, cw = W - 120, ch = 1110;
+    const cx = 60, cy = 715, cw = W - 120, ch = 1055;
     g.fillStyle = PEACH; g.fillRect(cx, cy, cw, ch);
     g.fillStyle = CREAM; g.fillRect(cx + 6, cy + 6, cw - 12, ch - 12);
     g.textAlign = "left"; g.fillStyle = INK;
