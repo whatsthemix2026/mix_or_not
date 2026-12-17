@@ -170,7 +170,7 @@ window.SCRIPT = [
   { t: "vn", bg: "closed", id: "Q3", lines: [
       { who: "主角", text: "可惡！今天居然休息了嗎！？" }] },
   { t: "vn", bg: "curryshop", lines: [
-      { who: "主角", text: "ㄛˊ式咖哩店！！看起來很好吃" }] },
+      { who: "主角", text: "歐式咖哩店！！看起來很好吃" }] },
   { t: "vn", bg: "curry", id: "Q4", lines: [
       { who: "narr", text: "咖哩上桌了！", sound: "cutlery" }] },
   { t: "vn", bg: "curry2", id: "Q5", lines: [
