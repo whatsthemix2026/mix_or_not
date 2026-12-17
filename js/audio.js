@@ -3,7 +3,7 @@
 // 背景音樂用 <audio>（檔案大、邊下載邊播）；音效用 Web Audio（短、要即時，手機上才不會延遲）。
 window.Sound = (function () {
   const DIR = "assets/audio/";
-  const SFX = ["click", "hover", "line", "griddle", "wobble", "hatch"];
+  const SFX = ["click", "hover", "line", "griddle", "wobble", "hatch", "nightmarket", "hotpot", "cutlery", "cutlery2"];
   const tracks = {
     title: Object.assign(new Audio(DIR + "bgm-title.mp3"), { loop: true, preload: "auto" }),
     game: Object.assign(new Audio(DIR + "bgm-game.mp3"), { loop: true, preload: "none" })

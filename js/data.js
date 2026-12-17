@@ -135,7 +135,7 @@ window.QUESTIONS = {
 };
 window.QUESTION_IDS = Object.keys(window.QUESTIONS);
 
-// 劇情流程（12/12 客戶劇情內文.pdf＋手機版設計稿）
+// 劇情流程（12/12 客戶劇情內文.pdf＋12/17 高解析手機版設計稿，第 2～20 頁）
 // 步驟類型：
 //   cover  封面
 //   vn     視覺小說頁：bg = assets/scenes/<bg>.png；lines 依序點一下顯示一句；
@@ -147,7 +147,7 @@ window.QUESTION_IDS = Object.keys(window.QUESTIONS);
 //   result 結果頁
 // who：主角／老闆＝說話者名稱；sign＝路牌文字；sfx＝音效；narr＝旁白
 // react: "sauce"＝蛋餅頁選完先演淋醬；sauce[選項]＝演哪一種（0 淋醬油膏、1 兩種都淋、2 兩瓶輪流跳再隨機淋一種、3 搖頭）
-// sound：這句出現時另外播的音效（assets/audio/sfx-<名稱>.mp3），例如 griddle＝煎台
+// sound：這句出現時另外播的音效（assets/audio/sfx-<名稱>.mp3）：griddle 煎台、nightmarket 夜市、hotpot 火鍋、cutlery / cutlery2 餐具（12/17 補充音檔）
 window.SCRIPT = [
   { t: "cover" },
   { t: "vn", bg: "desert", lines: [
@@ -172,21 +172,21 @@ window.SCRIPT = [
   { t: "vn", bg: "curryshop", lines: [
       { who: "主角", text: "ㄛˊ式咖哩店！！看起來很好吃" }] },
   { t: "vn", bg: "curry", id: "Q4", lines: [
-      { who: "narr", text: "咖哩上桌了！" }] },
+      { who: "narr", text: "咖哩上桌了！", sound: "cutlery" }] },
   { t: "vn", bg: "curry2", id: "Q5", lines: [
-      { who: "narr", text: "此時你瞥見同桌的人和你截然不同的吃法……" }] },
+      { who: "narr", text: "此時你瞥見同桌的人和你截然不同的吃法……", sound: "cutlery2" }] },
   { t: "vn", bg: "smoke", lines: [
       { who: "主角", text: "好大的一團白煙，那是什麼？？" },
       { who: "主角", text: "過去看看好了" }] },
   { t: "vn", bg: "hotpot", id: "Q6", lines: [
-      { who: "主角", text: "原來是火鍋，看起來真好吃呢！！" },
+      { who: "主角", text: "原來是火鍋，看起來真好吃呢！！", sound: "hotpot" },
       { who: "路人", text: "火鍋派對要開始了，一起開動吧！" },
       { who: "narr", text: "（開動～）" }] },
   { t: "vn", bg: "taro", id: "Q7" },
   { t: "vn", bg: "dessert", id: "Q8" },
   { t: "trans", text: "到了晚上……", night: true },
-  { t: "vn", bg: "placeholder", todo: "第 17 頁夜市", id: "Q9", lines: [
-      { who: "narr", text: "夜幕降臨，你來到了在地知名的夜市" },
+  { t: "vn", bg: "nightmarket", id: "Q9", lines: [
+      { who: "narr", text: "夜幕降臨，你來到了在地知名的夜市", sound: "nightmarket" },
       { who: "主角", text: "好熱鬧的夜市啊！" },
       { who: "主角", text: "但這裡賣的食物真奇怪，有好幾種特殊的食物組合" },
       { who: "主角", text: "看起來不太尋常，卻又帶有令人好奇的吸引力" }] },

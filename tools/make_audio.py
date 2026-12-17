@@ -22,6 +22,11 @@ FILES = [
     (r"音效\煎台.wav", "sfx-griddle.mp3", "96k", 0),         # 市集「滋——煎台的聲音」
     (r"音效\蛋在動2.wav", "sfx-wobble.mp3", "96k", 0),       # 孵蛋：蛋在動
     (r"音效\孵化完成.wav", "sfx-hatch.mp3", "96k", 0),       # 孵蛋：孵出來
+    # 12/17 補充音檔
+    (r"怎麼拌 補充音檔\怎麼拌 補充音檔\夜市音效.wav", "sfx-nightmarket.mp3", "96k", 0),   # 夜市頁
+    (r"怎麼拌 補充音檔\怎麼拌 補充音檔\火鍋音效.wav", "sfx-hotpot.mp3", "96k", 0),       # 火鍋頁
+    (r"怎麼拌 補充音檔\怎麼拌 補充音檔\餐具聲音.wav", "sfx-cutlery.mp3", "96k", 0),      # 咖哩上桌
+    (r"怎麼拌 補充音檔\怎麼拌 補充音檔\餐具聲音2.wav", "sfx-cutlery2.mp3", "96k", 0),    # 同桌的人的吃法
 ]
 
 for src, dst, br, gain in FILES:

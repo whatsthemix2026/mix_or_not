@@ -77,5 +77,26 @@ window.Stats = (function () {
     return { demo: true, total: total + (myResult ? 1 : 0), types, questions };
   }
 
-  return { submit, load };
+  // 意見箱：成功回 true。後台還是舊版程式時會回 invalid（不會被當成作答記錄）
+  async function feedback(text, result) {
+    if (!window.STATS_ENDPOINT) return false;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(window.STATS_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ feedback: String(text).slice(0, 300), result, v: 1 })
+        });
+        const data = await res.json();
+        if (data && data.ok) return true;
+        if (data && data.error) return false;
+      } catch (e) {
+        console.warn(`意見送出失敗（第 ${attempt} 次）`, e);
+      }
+      if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
+    }
+    return false;
+  }
+
+  return { submit, load, feedback };
 })();

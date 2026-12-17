@@ -188,7 +188,7 @@
 
   // 場景特效（位置、圖檔都來自 js/scenes.js，由 tools/make_scenes.py 產生）
   function fxHtml(bg) {
-    const F = (window.SCENE_GEO.fx || {})[bg] || {};
+    const F = (sceneGeo(bg).fx || {})[bg] || {};
     const src = f => SCENE_DIR + f;
     let h = "";
     if (F.clouds) {                                   // 雲：一條可以左右接起來的雲層，慢慢往右飄
@@ -502,42 +502,62 @@
     const C = T.character;
     stage.className = "stage bg-result";
     const tags = (C ? C.traits : T.keywords).map(k => "#" + k);
-    const half = Math.ceil(tags.length / 2);
 
     view.innerHTML = `
       <section class="rs" aria-labelledby="rs-type-name">
         <div class="rs-top">
+          ${C ? `<p class="rs-quote">${esc(C.quote)}</p>` : ""}
+          <div class="rs-figure">
+            ${C ? `<img src="${esc(stillOnly() ? (C.still || C.img) : C.img)}" alt="${esc(C.name)}（${esc(C.pair)}）">` : ""}
+          </div>
           <div class="rs-wins">
             <div class="rs-win rs-win-back" aria-hidden="true"><span class="rs-ctl"><i></i><i></i><i></i></span></div>
             <div class="rs-win rs-win-front">
               <span class="rs-ctl" aria-hidden="true"><i></i><i></i><i></i></span>
               <p class="rs-char-name${C && [...C.name].length > 5 ? " is-long" : ""}">${esc(C ? C.name : T.emoji)}</p>
-              <p class="rs-tags">${esc(tags.slice(0, half).join(" "))}<br>${esc(tags.slice(half).join(" "))}</p>
+              ${C ? `<p class="rs-pair">${esc(C.pair)}</p>` : ""}
             </div>
-          </div>
-          <div class="rs-figure">
-            ${C ? `<p class="rs-quote">${esc(C.quote)}</p>
-            <img src="${esc(stillOnly() ? (C.still || C.img) : C.img)}" alt="${esc(C.name)}（${esc(C.pair)}）">` : ""}
           </div>
         </div>
-        <div class="rs-card">
-          <span class="rs-tab2" aria-hidden="true"></span><span class="rs-tab" aria-hidden="true"></span>
-          <div class="rs-scroll" tabindex="0" aria-label="人格介紹">
-            <div class="rs-title">
-              ${C ? `<p class="rs-pair">${esc(C.pair)}</p>` : ""}
-              <h2 id="rs-type-name" class="rs-type">${esc(T.name)}</h2>
+        <div class="rs-body">
+          <div class="rs-card">
+            <span class="rs-tab2" aria-hidden="true"></span><span class="rs-tab" aria-hidden="true"></span>
+            <div class="rs-scroll" tabindex="0" aria-label="人格介紹">
+              <div class="rs-inner">
+                <div class="rs-title">
+                  <h2 id="rs-type-name" class="rs-type">${esc(T.name)}</h2>
+                  <p class="rs-tags">${esc(tags.join(" "))}</p>
+                </div>
+                ${C ? `
+                <h3>你的自然象徵：</h3><p>${esc(C.nature)}</p>
+                <h3>你是這樣的人</h3><p>${esc(C.about)}</p>
+                <h3>但有時候……</h3><p>${esc(C.flip)}</p>` : `<p>${esc(T.desc)}</p>`}
+                <h3>別人可能這樣看你</h3>
+                <button type="button" class="label-peel" aria-expanded="false">
+                  <span class="label-front">${esc(T.stereotype)}<small>點一下，撕開標籤</small></span>
+                  <span class="label-back" hidden><b>${esc(T.fact.num)}</b>${esc(T.fact.text)}<small>資料來源：本專題田野調查</small></span>
+                </button>
+                <h3>大家的選擇</h3>
+                <div id="stats" class="stats"><p class="muted">統計載入中…</p></div>
+                <h3 id="fb-title">意見箱</h3>
+                <form class="fb" aria-labelledby="fb-title" novalidate>
+                  <div class="fb-win">
+                    <div class="fb-bar"><span>寫給我們.txt</span><span class="rs-ctl" aria-hidden="true"><i></i><i></i><i></i></span></div>
+                    <label class="sr-only" for="fb-text">想對我們說的話</label>
+                    <textarea id="fb-text" maxlength="${FB_MAX}" rows="4"
+                      placeholder="玩完有什麼想法？喜歡哪隻角色、覺得哪裡怪怪的，都可以寫給我們（不用留名字）"></textarea>
+                    <div class="fb-foot"><span class="fb-count" aria-hidden="true">0 / ${FB_MAX}</span>
+                      <button type="submit" class="rs-btn fb-send" disabled>送出</button></div>
+                  </div>
+                  <p class="fb-msg" role="status" aria-live="polite"></p>
+                </form>
+              </div>
             </div>
-            ${C ? `
-            <h3>你的自然象徵：</h3><p>${esc(C.nature)}</p>
-            <h3>你是這樣的人</h3><p>${esc(C.about)}</p>
-            <h3>但有時候……</h3><p>${esc(C.flip)}</p>` : `<p>${esc(T.desc)}</p>`}
-            <h3>別人可能這樣看你</h3>
-            <button type="button" class="label-peel" aria-expanded="false">
-              <span class="label-front">${esc(T.stereotype)}<small>點一下，撕開標籤</small></span>
-              <span class="label-back" hidden><b>${esc(T.fact.num)}</b>${esc(T.fact.text)}<small>資料來源：本專題田野調查</small></span>
-            </button>
-            <h3>大家的選擇</h3>
-            <div id="stats" class="stats"><p class="muted">統計載入中…</p></div>
+          </div>
+          <div class="rs-sbar" aria-hidden="true">
+            <button type="button" class="rs-sb-btn rs-sb-up" tabindex="-1"></button>
+            <div class="rs-sb-track"><i class="rs-sb-thumb"></i></div>
+            <button type="button" class="rs-sb-btn rs-sb-down" tabindex="-1"></button>
           </div>
         </div>
         <div class="rs-actions">
@@ -556,8 +576,77 @@
       peel.querySelector(".label-back").hidden = open;
       peel.classList.toggle("is-peeled", !open);
     });
+    setupScrollbar();
+    setupFeedback(res.type);
     Stats.submit(answerList, res.type).finally(() =>
       Stats.load(answerList, res.type).then(st => renderStats(st, answerList, res.type)));
+  }
+
+  // 介紹卡右邊的像素捲軸（設計稿：▲、拉桿、▼）；手機上照樣可以直接滑內容
+  function setupScrollbar() {
+    const sc = view.querySelector(".rs-scroll"), bar = view.querySelector(".rs-sbar");
+    if (!sc || !bar) return;
+    const track = bar.querySelector(".rs-sb-track"), thumb = bar.querySelector(".rs-sb-thumb");
+    function sync() {
+      const max = sc.scrollHeight - sc.clientHeight;
+      const room = track.clientHeight - thumb.offsetHeight;
+      thumb.style.transform = `translateY(${max > 0 ? Math.round(sc.scrollTop / max * room) : 0}px)`;
+      bar.classList.toggle("is-idle", max <= 0);
+    }
+    sc.addEventListener("scroll", sync, { passive: true });
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(sync);
+      ro.observe(sc); ro.observe(sc.querySelector(".rs-inner"));
+    }
+    const step = dir => sc.scrollBy({ top: dir * sc.clientHeight * 0.6, behavior: state.noAnim ? "auto" : "smooth" });
+    bar.querySelector(".rs-sb-up").addEventListener("click", () => step(-1));
+    bar.querySelector(".rs-sb-down").addEventListener("click", () => step(1));
+    track.addEventListener("pointerdown", e => {
+      const max = sc.scrollHeight - sc.clientHeight, room = track.clientHeight - thumb.offsetHeight;
+      if (max <= 0 || room <= 0) return;
+      e.preventDefault();
+      const r = track.getBoundingClientRect();
+      const toScroll = y => { sc.scrollTop = Math.min(1, Math.max(0, (y - r.top - thumb.offsetHeight / 2) / room)) * max; };
+      if (e.target !== thumb) toScroll(e.clientY);           // 點軌道：拉桿跳到那裡
+      track.setPointerCapture(e.pointerId);
+      const move = ev => toScroll(ev.clientY);
+      const up = () => { track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", up); track.removeEventListener("pointercancel", up); };
+      track.addEventListener("pointermove", move);
+      track.addEventListener("pointerup", up);
+      track.addEventListener("pointercancel", up);
+    });
+    sync();
+  }
+
+  // 意見箱：送到統計後台的「意見」分頁（不記名；附上這次的人格）
+  const FB_MAX = 300;
+  function setupFeedback(type) {
+    const form = view.querySelector(".fb");
+    if (!form) return;
+    const ta = form.querySelector("textarea"), btn = form.querySelector(".fb-send");
+    const count = form.querySelector(".fb-count"), msg = form.querySelector(".fb-msg");
+    ta.addEventListener("input", () => {
+      count.textContent = `${[...ta.value].length} / ${FB_MAX}`;
+      btn.disabled = !ta.value.trim();
+      msg.textContent = "";
+    });
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const text = ta.value.trim();
+      if (!text) return;
+      btn.disabled = true; ta.readOnly = true;
+      msg.className = "fb-msg"; msg.textContent = "送出中…";
+      const ok = await Stats.feedback(text, type);
+      if (ok) {
+        form.classList.add("is-sent");
+        ta.value = ""; count.textContent = `0 / ${FB_MAX}`;
+        msg.className = "fb-msg is-ok"; msg.textContent = "收到了！謝謝你寫給我們 ♪";
+      } else {
+        btn.disabled = false;
+        msg.className = "fb-msg is-err"; msg.textContent = "暫時送不出去，請稍後再試一次。";
+      }
+      ta.readOnly = false;
+    });
   }
 
   function renderStats(st, answerList, type) {
@@ -586,88 +675,94 @@
   }
 
   // ---------- 存成圖片（長按儲存） ----------
+  // 儲存圖片（12/17 設計稿「儲存圖片2」，1080×1584）：台詞框、兩個視窗（前面的裝角色＋捲軸）、
+  // 左下名字小視窗、右下大字人格名稱＋標籤
   async function saveImage(res) {
     const T = TYPES[res.type], C = T.character;
-    const W = 1080, H = 1920;
+    const W = 1080, H = 1584;
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
     try { await document.fonts.load('40px "Cubic 11"'); await document.fonts.ready; } catch (e) {}
     const font = size => `${size}px "Cubic 11","PingFang TC","Microsoft JhengHei",sans-serif`;
-    const plain = size => `${size}px "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif`;   // 介紹內文用一般字體
-    const INK = "#315670", PEACH = "#F9AD7C", CREAM = "#FFFAF3";
+    const BLUE = "#2D81B3", PEACH = "#F9AD7C", PEACH_TXT = "#F39A62";
     // 淡藍格子底
     g.fillStyle = "#C4E9F9"; g.fillRect(0, 0, W, H);
-    g.fillStyle = "#D9F2FC";
-    for (let x = 0; x < W; x += 36) g.fillRect(x, 0, 3, H);
-    for (let y = 0; y < H; y += 36) g.fillRect(0, y, W, 3);
-    const win = (x, y, w, h) => {                      // 有標題列的小視窗
-      g.fillStyle = PEACH; g.fillRect(x, y, w, h);
-      g.fillStyle = CREAM; g.fillRect(x + 6, y + 36, w - 12, h - 42);
-      [0, 1, 2].forEach(i => {                       // 右上的 ＿ □ ×（由右到左：× □ ＿）
-        const bx = x + w - 34 - i * 30, by = y + 7;
-        g.fillStyle = "#8A6A55"; g.fillRect(bx - 2, by - 2, 26, 26);
-        g.fillStyle = "#fff"; g.fillRect(bx, by, 22, 22);
-        g.fillStyle = "#333";
-        if (i === 2) g.fillRect(bx + 4, by + 15, 14, 4);
-        if (i === 1) { g.fillRect(bx + 4, by + 4, 14, 5); g.fillRect(bx + 4, by + 4, 3, 14); g.fillRect(bx + 15, by + 4, 3, 14); g.fillRect(bx + 4, by + 16, 14, 2); }
-        if (i === 0) { g.save(); g.translate(bx + 11, by + 11);
-          [45, -45].forEach(d => { g.save(); g.rotate(d * Math.PI / 180); g.fillRect(-2, -8, 4, 16); g.restore(); }); g.restore(); }
+    g.fillStyle = "#CDEDFB";
+    for (let x = 0; x < W; x += 36) g.fillRect(x, 0, 2, H);
+    for (let y = 0; y < H; y += 36) g.fillRect(0, y, W, 2);
+    const ctl = (x, y, s) => {                         // 右上的 ＿ □ ×，x 是最右邊那顆的左緣
+      [0, 1, 2].forEach(i => {
+        const bx = x - i * (s + 8), by = y;
+        g.fillStyle = "#333"; g.fillRect(bx - 3, by - 3, s + 6, s + 6);
+        g.fillStyle = "#fff"; g.fillRect(bx, by, s, s);
+        g.fillStyle = "#222";
+        const u = s / 10;
+        if (i === 2) g.fillRect(bx + 2 * u, by + 7 * u, 6 * u, 1.6 * u);
+        if (i === 1) { g.fillRect(bx + 2 * u, by + 2 * u, 6 * u, 2 * u); g.fillRect(bx + 2 * u, by + 2 * u, 1.4 * u, 6 * u);
+          g.fillRect(bx + 6.6 * u, by + 2 * u, 1.4 * u, 6 * u); g.fillRect(bx + 2 * u, by + 6.8 * u, 6 * u, 1.2 * u); }
+        if (i === 0) { g.save(); g.translate(bx + s / 2, by + s / 2);
+          [45, -45].forEach(d => { g.save(); g.rotate(d * Math.PI / 180); g.fillRect(-u * .8, -u * 3.6, u * 1.6, u * 7.2); g.restore(); }); g.restore(); }
       });
     };
-    // 名字視窗（後面再疊一個）
-    win(70, 150, 480, 260);
-    win(120, 210, 480, 300);
-    g.textAlign = "center"; g.fillStyle = INK;
-    g.font = font(64); g.fillText(C ? C.name : T.emoji, 360, 330);
-    const tags = (C ? C.traits : T.keywords).map(k => "#" + k), half = Math.ceil(tags.length / 2);
-    g.font = font(40);
-    g.fillText(tags.slice(0, half).join(" "), 360, 400);
-    g.fillText(tags.slice(half).join(" "), 360, 452);
-    // 角色
+    const win = (x, y, w, h, bar) => {                 // 桃色標題列＋白底的視窗
+      g.fillStyle = PEACH; g.fillRect(x, y, w, h);
+      g.fillStyle = "#fff"; g.fillRect(x + 4, y + bar, w - 8, h - bar - 4);
+      ctl(x + w - bar + 4, y + bar * 0.18, bar * 0.64);
+    };
+    // 後面的視窗、前面的大視窗（裝角色）
+    win(78, 286, 682, 448, 56);
+    win(174, 414, 870, 868, 56);
+    // 大視窗右邊的捲軸
+    const sx = 990, sy = 486, sh = 780;
+    const btn = (y, up) => {
+      g.fillStyle = "#333"; g.fillRect(sx - 3, y - 3, 46, 40);
+      g.fillStyle = "#E7E3E4"; g.fillRect(sx, y, 40, 34);
+      g.fillStyle = "#222"; g.beginPath();
+      if (up) { g.moveTo(sx + 8, y + 24); g.lineTo(sx + 32, y + 24); g.lineTo(sx + 20, y + 10); }
+      else { g.moveTo(sx + 8, y + 10); g.lineTo(sx + 32, y + 10); g.lineTo(sx + 20, y + 24); }
+      g.fill();
+    };
+    btn(sy, true); btn(sy + sh - 34, false);
+    g.fillStyle = "#777"; g.fillRect(sx - 3, sy + 44, 46, sh - 88);
+    g.fillStyle = "#E7E3E4"; g.fillRect(sx, sy + 47, 40, sh - 94);
+    g.fillStyle = "#333"; g.fillRect(sx - 3, sy + 50, 46, 62);
+    g.fillStyle = "#F4F1F1"; g.fillRect(sx, sy + 53, 40, 56);
+    g.fillStyle = "#333"; [0, 1, 2].forEach(i => g.fillRect(sx + 12, sy + 68 + i * 10, 16, 4));
+    // 角色（像素圖放大不模糊）
     const img = C ? await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = C.still || C.img; }) : null;
     if (img) {
       g.imageSmoothingEnabled = false;
-      const sc = Math.min(470 / img.width, 470 / img.height);
-      g.drawImage(img, 820 - img.width * sc / 2, 215, img.width * sc, img.height * sc);
+      const boxW = 740, boxH = 740;
+      const sc = Math.min(boxW / img.width, boxH / img.height);
+      const dw = img.width * sc, dh = img.height * sc;
+      g.drawImage(img, 178 + (800 - dw) / 2, 486 + (790 - dh) / 2 + 20, dw, dh);
     }
-    // 台詞框
+    // 台詞框（右上，尾巴朝下指向角色）
     if (C) {
-      g.font = font(34);
-      const lines = wrapText(g, C.quote, 520);
-      const bw = Math.max(...lines.map(l => g.measureText(l).width)) + 60, bh = lines.length * 46 + 34;
-      const bx = Math.min(W - 40 - bw, 840 - bw / 2), by = 60;
-      g.fillStyle = PEACH; g.fillRect(bx - 5, by - 5, bw + 10, bh + 10);
+      g.font = font(40);
+      const lines = wrapText(g, C.quote, 880);
+      const bw = Math.max(...lines.map(l => g.measureText(l).width)) + 80, bh = lines.length * 58 + 44;
+      const bx = W - 36 - bw, by = 84;
+      g.fillStyle = PEACH; g.fillRect(bx - 8, by - 8, bw + 16, bh + 16);
       g.fillStyle = "#fff"; g.fillRect(bx, by, bw, bh);
-      g.beginPath(); g.moveTo(bx + bw - 120, by + bh); g.lineTo(bx + bw - 90, by + bh + 34); g.lineTo(bx + bw - 80, by + bh); g.fill();
-      g.fillStyle = INK; g.textAlign = "center";
-      lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 52 + i * 46));
+      g.fillStyle = PEACH; g.beginPath(); g.moveTo(bx + bw * 0.72, by + bh + 8); g.lineTo(bx + bw * 0.72 + 4, by + bh + 46); g.lineTo(bx + bw * 0.72 + 38, by + bh + 8); g.fill();
+      g.fillStyle = BLUE; g.textAlign = "center";
+      lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 62 + i * 58));
     }
-    // 介紹卡（最上面是組合＋人格名稱）
-    const cx = 60, cy = 715, cw = W - 120, ch = 1055;
-    g.fillStyle = PEACH; g.fillRect(cx, cy, cw, ch);
-    g.fillStyle = CREAM; g.fillRect(cx + 6, cy + 6, cw - 12, ch - 12);
-    g.textAlign = "left"; g.fillStyle = INK;
-    if (C) { g.font = font(38); g.fillText(C.pair, cx + 50, cy + 70); }
-    g.font = font(96); g.fillText(T.name, cx + 44, cy + 170);
-    const top = 200;                                   // 名稱佔掉的高度
-    const sections = C ? [["你的自然象徵：", C.nature], ["你是這樣的人", C.about], ["但有時候……", C.flip]] : [["", T.desc]];
-    // 字從 32px 往下縮，直到三段都放得進卡片
-    let size = 32, layout;
-    for (; size >= 22; size -= 2) {
-      g.font = plain(size);
-      layout = sections.map(([h, t]) => [h, wrapText(g, t, cw - 100)]);
-      const need = layout.reduce((sum, [h, ls]) => sum + (h ? size * 1.4 + 18 : 0) + ls.length * size * 1.38 + 26, 0);
-      if (need <= ch - 30 - top) break;
-    }
-    let y = cy + top + 20 + size * 1.4;
-    for (const [h, ls] of layout) {
-      if (h) { g.fillStyle = "#111"; g.font = font(Math.round(size * 1.35)); g.fillText(h, cx + 50, y); y += size * 1.4 + 18; }
-      g.fillStyle = INK; g.font = plain(size);
-      for (const l of ls) { g.fillText(l, cx + 50, y); y += size * 1.38; }
-      y += 26;
-    }
-    g.textAlign = "center"; g.fillStyle = INK; g.font = font(56); g.fillText("MIX OR NOT???  怎麼拌！？", W / 2, 1850);
+    // 左下名字小視窗
+    win(30, 1162, 392, 244, 54);
+    g.textAlign = "center"; g.fillStyle = PEACH_TXT;
+    const nm = C ? C.name : T.emoji;
+    g.font = font([...nm].length > 5 ? 50 : 66); g.fillText(nm, 226, 1300);
+    if (C) { g.font = font(34); g.fillText(C.pair, 226, 1372); }
+    // 右下人格名稱、標籤
+    g.textAlign = "right"; g.fillStyle = BLUE;
+    let ts = 128;                                      // 人格名稱不能壓到左邊的名字小視窗
+    for (; ts > 70; ts -= 4) { g.font = font(ts); if (g.measureText(T.name).width <= W - 34 - 446) break; }
+    g.fillText(T.name, W - 34, 1418);
+    g.font = font(42); g.fillText((C ? C.traits : T.keywords).map(k => "#" + k).join(" "), W - 34, 1500);
+    g.textAlign = "left"; g.font = font(30); g.fillStyle = "#6FA7C9"; g.fillText("MIX OR NOT???  怎麼拌！？", 40, 1556);
 
     const url = cv.toDataURL("image/png");
     const dlg = $("#save-dialog");

@@ -24,6 +24,7 @@ const SHEET_NAME = 'responses';
 const SETTINGS_SHEET = '設定';
 const BACKUP_SHEET = '備份';
 const LOG_SHEET = '操作紀錄';
+const FEEDBACK_SHEET = '意見';   // 12/17 結果頁的意見箱
 const TYPES = ['G', 'F', 'R', 'E', 'H'];
 const TYPE_NAMES = { G: '層次守護者', F: '融合創造者', R: '儀式體驗者', E: '嚐鮮探險家', H: '共感協調者' };
 const OPTION_COUNTS = [3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5]; // Q1～Q12 各題選項數（12/12 改成 12 題）
@@ -155,11 +156,32 @@ function installTriggers() {
   log_('建立排程', '每天 03:00 清除超過 ' + PHOTO_DAYS + ' 天的照片');
 }
 
+// 意見箱：一則一列（時間、人格、意見）。不記名；開頭是 = + - @ 的字前面加 ' ，避免被試算表當成公式
+function handleFeedback_(d) {
+  let text = String(d.feedback).replace(/\s+$/, '').slice(0, 300);
+  if (!text.trim()) return json_({ ok: false, error: 'empty' });
+  if (/^[=+\-@]/.test(text)) text = "'" + text;
+  const cache = CacheService.getScriptCache();          // 防洗版：整個網站每分鐘最多 30 則
+  const n = Number(cache.get('fb_count') || 0);
+  if (n >= 30) return json_({ ok: false, error: 'busy' });
+  cache.put('fb_count', String(n + 1), 60);
+  const type = TYPES.indexOf(d.result) >= 0 ? TYPE_NAMES[d.result] : '';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    getOrCreate_(FEEDBACK_SHEET, ['時間', '人格', '意見']).appendRow([new Date(), type, text]);
+  } finally {
+    lock.releaseLock();
+  }
+  return json_({ ok: true });
+}
+
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad json' }); }
   if (d && d.admin) return handleAdmin_(d);
   if (d && d.photo) return handlePhoto_(d);
+  if (d && typeof d.feedback === 'string') return handleFeedback_(d);
   if (!isValid_(d)) return json_({ ok: false, error: 'invalid' });
   if (!isAccepting_()) return json_({ ok: false, error: 'paused' });
 
