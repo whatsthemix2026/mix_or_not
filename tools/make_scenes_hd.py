@@ -7,6 +7,8 @@
   assets/scenes/bar_fill_m.png    進度條「滿格」（青色格子，其他透明）
   assets/scenes/rise_steak.png    牛排盤（網頁上由下往上淡入）
   assets/scenes/fx_eggroll_*.png  蛋餅頁的兩瓶醬（從圖上切下來，原位補回盤子）＋淋上去的醬
+  assets/scenes/egg.png           孵蛋頁的蛋（從第 20 頁蛋小舖上切下來）
+  assets/scenes/trans_day.png / trans_night.png   第 6、16 頁轉場背景（字擦掉，網頁自己疊字）
   js/scenes_m.js                  版面位置（佔 9:16 的百分比）、使用這個版面的場景、特效位置
 """
 import json
@@ -195,6 +197,86 @@ def rise_layer(im, name):
     return Image.fromarray(b), dict(pct((rx0, ry0, rx1, ry1), 1 / W, 1 / H), src=f"rise_{name}.png")
 
 
+def make_egg():
+    """第 20 頁攤子上那顆蛋：黃色外框＋淡色蛋殼＋藍點。蛋的下半部被招牌擋住，
+    切到最寬那一列為止，下面照像素格補一個圓弧（殼色＋一格黃框），存成透明圖"""
+    a = load(20)                                           # 用原圖切（邊緣清楚），最後再縮
+    h, w = a.shape[:2]
+    f = a.astype(int)
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    yel = (r > 200) & (g > 180) & (b < 90)
+    shell = (r > 190) & (g > 230) & (b > 220)
+    spot = (r < 140) & (g > 180) & (b > 220)
+    m = (yel | shell | spot)
+    zone = np.zeros((h, w), bool)
+    zone[int(h * 0.06):int(h * 0.3), int(w * 0.3):int(w * 0.7)] = True
+    m &= zone
+    lab, _ = ndimage.label(m)
+    big = np.argmax(np.bincount(lab.ravel())[1:]) + 1
+    egg = ndimage.binary_fill_holes(lab == big)
+    widths = egg.sum(axis=1)
+    cut = int(np.argmax(widths)) + 1                       # 最寬那列以下是招牌（或柱子），不要
+    while cut < h and widths[cut] >= widths.max() * 0.97:
+        cut += 1
+    egg[cut:] = False
+    ys, xs = np.where(egg)
+    x0, x1, y0 = xs.min(), xs.max() + 1, ys.min()
+    # 像素格大小：黃框的厚度（最左那欄連續黃色的寬）
+    row = yel[cut - 3, x0:x1]
+    P = int(np.argmax(~row)) if row[0] and not row.all() else round(w / 92)
+    cx, R = (x0 + x1) / 2, (x1 - x0) / 2
+    depth = int(R * 0.9)
+    H2 = cut - y0 + depth + P
+    rgba = np.zeros((H2, x1 - x0, 4), np.uint8)
+    rgba[:cut - y0, ..., :3] = a[y0:cut, x0:x1]
+    rgba[:cut - y0, ..., 3] = np.where(egg[y0:cut, x0:x1], 255, 0)
+    shell_c = np.median(a[egg & shell], axis=0).astype(np.uint8)
+    yel_c = np.median(a[egg & yel], axis=0).astype(np.uint8)
+    for k in range(0, depth + P, P):                       # 下半圓：每 P 列算一次半寬，對齊像素格
+        t = min(1.0, (k + P) / depth)
+        half = int(R * np.sqrt(max(0.0, 1 - t * t)) // P * P)
+        yy = cut - y0 + k
+        if half <= 0:
+            break
+        l, rr = int(cx - half) - x0, int(cx + half) - x0
+        rgba[yy:yy + P, l:rr, :3] = yel_c
+        rgba[yy:yy + P, l:rr, 3] = 255
+        if rr - l > 2 * P:
+            rgba[yy:yy + P, l + P:rr - P, :3] = shell_c
+    # 整顆蛋的外圈一格統一成黃框（原圖右邊那段框色偏淡，沒被選進來）；順便去掉黏在旁邊的小星星
+    body = ndimage.binary_opening(rgba[..., 3] > 0, structure=np.ones((P, P)))
+    rgba[~body] = 0
+    ring = body & ~ndimage.binary_erosion(body, structure=np.ones((2 * P - 1, 2 * P - 1)))
+    rgba[ring, :3] = yel_c
+    last = np.where(rgba[..., 3].any(axis=1))[0].max()
+    bottom = rgba[last - P + 1:last + 1]                   # 最下面一排全改黃框
+    bottom[bottom[..., 3] > 0, :3] = yel_c
+    im = Image.fromarray(rgba[:last + 1], "RGBA")
+    im = im.resize((round(im.width * W / w), round(im.height * H / h)), Image.LANCZOS)
+    im.save(os.path.join(OUT, "egg.png"), optimize=True)
+    print("egg", im.size, "grid", P)
+
+
+def make_trans():
+    """轉場頁（第 6 頁白天、第 16 頁晚上）：中間那行字擦掉（每列換成該列最常見的顏色），網頁上再疊自己的字"""
+    out = {}
+    for name, n in (("trans_day", 6), ("trans_night", 16)):
+        a = np.asarray(small(load(n))).copy()
+        h = a.shape[0]
+        band = a[int(h * 0.38):int(h * 0.62)]
+        med = np.median(band, axis=1, keepdims=True)
+        diff = np.abs(band.astype(int) - med).sum(axis=2) > 40
+        diff = ndimage.binary_dilation(diff, iterations=3)
+        text_px = band[diff & (np.abs(band.astype(int) - med).sum(axis=2) > 40)]
+        col = np.median(text_px, axis=0) if len(text_px) else np.array([255, 255, 255])
+        band[diff] = np.broadcast_to(med, band.shape)[diff]
+        Image.fromarray(a).quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(
+            os.path.join(OUT, name + ".png"), optimize=True)
+        out[name] = "#%02x%02x%02x" % tuple(int(v) for v in col)
+        print(name, "字色", out[name])
+    return out
+
+
 def main():
     a9 = load(9)
     tx0, ty0, tx1, ty1 = sc(a9, TRACK)
@@ -217,6 +299,8 @@ def main():
             im, geo["rise"][name] = rise_layer(im, name)
         im.save(os.path.join(OUT, name + ".png"), optimize=True)
         print(name, os.path.getsize(os.path.join(OUT, name + ".png")) // 1024, "KB")
+    make_egg()
+    geo["trans"] = make_trans()                           # 轉場頁原稿的字色，網頁照用
     geo["scenes"] = sorted(SCENES)
     with open(os.path.join(ROOT, "js", "scenes_m.js"), "w", encoding="utf-8") as f:
         f.write("// 由 tools/make_scenes_hd.py 自動產生，請勿手改。手機版設計稿（12/17 高解析）的版面位置，佔 9:16 場景的百分比。\n")

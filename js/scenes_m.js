@@ -72,6 +72,10 @@ window.SCENE_GEO_M = {
   }
  },
  "actors": {},
+ "trans": {
+  "trans_day": "#29aae3",
+  "trans_night": "#9192ca"
+ },
  "scenes": [
   "closed",
   "curry",

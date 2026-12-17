@@ -573,3 +573,13 @@ body.no-anim .vn-rise { animation: none; }
   box-shadow: var(--px) 0 0 0 var(--ink), calc(var(--px) * 2) 0 0 0 var(--bb),
     var(--px) var(--px) 0 0 var(--ink), calc(var(--px) * 2) var(--px) 0 0 var(--bb); }
 .chat-note, .chat-sign { align-self: flex-start; text-align: left; }
+
+/* ===== 12/17 轉場頁用設計稿第 6、16 頁的背景（字由網頁疊上去，顏色照原稿） ===== */
+.stage.bg-trans { background: #E2FBFF url("../assets/scenes/trans_day.png") center / cover no-repeat; }
+.stage.bg-trans.is-night { background: #0B004F url("../assets/scenes/trans_night.png") center / cover no-repeat; }
+.stage.bg-trans .trans-card p { color: #29AAE3; }
+.stage.bg-trans .trans-dots i { background: #29AAE3; }
+.stage.bg-trans .scene-skip { color: #1E86B8; text-shadow: none; }
+.stage.bg-trans.is-night .trans-card p { color: #9192CA; }
+.stage.bg-trans.is-night .trans-dots i { background: #9192CA; }
+.stage.bg-trans.is-night .scene-skip { color: #B7B8E6; }
