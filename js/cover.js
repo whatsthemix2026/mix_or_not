@@ -139,3 +139,4 @@ window.COVER = {
   "h": 11.51
  }
 };
+window.COVER.bands = {"band_sky": {"src": "band_sky.png", "y": 0.0, "h": 33.125}, "band_sea": {"src": "band_sea.png", "y": 66.823, "h": 33.177}};

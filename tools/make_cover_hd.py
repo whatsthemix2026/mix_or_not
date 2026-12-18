@@ -158,3 +158,29 @@ print(f"9:16 背景 {W}x{H}（上補 {top}px、下補 {bot}px），字 {len(laye
       f"（MIX 行 {sum(l['line'] == 'mix' for l in layers)}、怎麼拌行 {sum(l['line'] == 'kanji' for l in layers)}），按鈕 {btn}")
 
 
+
+
+# ---- 12/18 核對圖：雲層由右向左飄 ----
+def ndimage_dilate(m):
+    return cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+
+# 上面的天空雲（0～636 列，下面接標題前那段淡色帶，切在顏色最一致的那一列）
+# 和下面的雲海（1283 列以下）各做一條：原圖＋左右鏡像＋原圖，接縫無痕；網頁上往左平移 2/3 循環
+BANDS = {"band_sky": (0, 636), "band_sea": (1283, H)}
+bg_full = np.array(Image.open(os.path.join(OUT, "bg.png")).convert("RGB"))
+bands = {}
+for name, (y0, y1) in BANDS.items():
+    strip = bg_full[y0:y1].copy()
+    if name == "band_sea":   # 按鈕底下那兩條白色陰影屬於按鈕，不能跟著雲海跑：用下面一點的雲補掉
+        yy0, yy1 = bby1 - 12 - y0, bby1 + 20 - y0
+        zone = strip[yy0:yy1, bx0 - 20:bx1 + 20]
+        white = ndimage_dilate(zone.astype(int).min(axis=2) > 205)
+        below = strip[yy0 + 34:yy1 + 34, bx0 - 20:bx1 + 20]
+        zone[white] = below[white]
+    loop = np.hstack([strip, strip[:, ::-1], strip])
+    Image.fromarray(loop).quantize(128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(
+        os.path.join(OUT, name + ".png"), optimize=True)
+    bands[name] = {"src": name + ".png", "y": pct(y0, H), "h": pct(y1 - y0, H)}
+with open(os.path.join(ROOT, "js", "cover.js"), "a", encoding="utf-8") as f:
+    f.write("window.COVER.bands = " + json.dumps(bands, ensure_ascii=False) + ";\n")
+print("雲層", bands)

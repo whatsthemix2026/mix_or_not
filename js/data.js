@@ -146,7 +146,7 @@ window.QUESTION_IDS = Object.keys(window.QUESTIONS);
 //   hatch  蛋裂開：蛋搖晃時出最後一題，答完孵出測驗結果的角色
 //   result 結果頁
 // who：主角／老闆＝說話者名稱；sign＝路牌文字；sfx＝音效；narr＝旁白
-// react: "sauce"＝蛋餅頁選完先演淋醬；sauce[選項]＝演哪一種（0 淋醬油膏、1 兩種都淋、2 兩瓶輪流跳再隨機淋一種、3 搖頭）
+// react: "sauce"＝蛋餅頁選完先演淋醬、"icecream"＝冰淇淋頁選完先擠冰淇淋；sauce[選項]＝演哪一種（0 淋醬油膏、1 兩種都淋、2 兩瓶輪流跳再隨機淋一種、3 搖頭）
 // sound：這句出現時另外播的音效（assets/audio/sfx-<名稱>.mp3）：griddle 煎台、nightmarket 夜市、hotpot 火鍋、cutlery / cutlery2 餐具（12/17 補充音檔）
 window.SCRIPT = [
   { t: "cover" },
@@ -193,7 +193,7 @@ window.SCRIPT = [
   { t: "vn", bg: "steak", id: "Q10", lines: [
       { who: "narr", text: "後來你來到賣牛排的攤位吃牛排" },
       { who: "sfx",  text: "（滋滋——牛排上桌了）", sound: "griddle" }] },
-  { t: "vn", bg: "icecream", id: "Q11", lines: [
+  { t: "vn", bg: "icecream", id: "Q11", react: "icecream", lines: [
       { who: "narr", text: "你來到了一攤賣冰淇淋的攤位" },
       { who: "主角", text: "牛排好好吃！吃得心滿意足" },
       { who: "主角", text: "飯後甜點來去吃冰淇淋吧！" }] },

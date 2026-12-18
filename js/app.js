@@ -145,8 +145,9 @@
     view.innerHTML = `
       <h1 class="sr-only">MIX OR NOT??? 怎麼拌</h1>
       <div class="cover-art">
-        <img class="cover-bg cover-sky" src="${dir + C.bg}" alt="">
-        <img class="cover-bg cover-sea" src="${dir + C.bg}" alt="" aria-hidden="true">
+        <img class="cover-bg" src="${dir + C.bg}" alt="">
+        ${Object.entries(C.bands || {}).map(([k, b]) =>
+          `<div class="cover-band ${k}" style="top:${b.y}%;height:${b.h}%"><img src="${dir + b.src}" alt=""></div>`).join("")}
         ${chars}
         <button class="cover-start" type="button" aria-label="開始測驗" style="${pos(C.start)};height:${C.start.h}%">
           <img src="${dir + C.start.src}" alt="">
@@ -212,6 +213,32 @@
     return h;
   }
 
+  // 12/18 核對圖的場景動畫（js/anims.js，tools/make_anims.py 產生）：白煙、沸騰泡泡、星星、眨眼、主角走過來…
+  function animHtml(bg) {
+    const A = (window.SCENE_ANIM || {})[bg];
+    if (!Array.isArray(A)) return "";
+    const src = f => SCENE_DIR + f;
+    return A.map(it => {
+      const after = it.after || 0;
+      if (it.t === "img") return `<img class="an ${it.cls}" src="${src(it.src)}" style="${geoStyle(it)};--d:${it.d || 0}s" alt="">`;
+      if (it.t === "seq") return `<i class="an ${it.cls}" style="${geoStyle(it)};background-image:url('${src(it.src)}');background-size:${it.frames * 100}% 100%"></i>`;
+      if (it.t === "puff") return Array.from({ length: it.n }, (_, i) =>
+        `<img class="an an-puff" src="${src("fx_puff.png")}" alt="" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;` +
+        `--dur:${it.dur}s;--d:${(after + it.dur / it.n * i).toFixed(2)}s;--rise:${-it.rise * 100}%;--dx:${((i % 3) - 1) * it.spread * 40}%">`).join("");
+      if (it.t === "bubble") return it.pts.map((p, i) =>
+        `<img class="an an-bub" src="${src("fx_bubble.png")}" alt="" style="left:${p[0]}%;top:${p[1]}%;width:${it.w}%;--d:${(after + (i * 0.37) % 1.6).toFixed(2)}s">`).join("");
+      return "";
+    }).join("");
+  }
+
+  // 冰淇淋頁：作答後從中間出口擠出冰淇淋（分格圖播一次）
+  function iceReact() {
+    const el = view.querySelector(".an-ice");
+    if (!el) return Promise.resolve();
+    el.classList.add("is-go");
+    return new Promise(r => setTimeout(r, 1900));
+  }
+
   // 蛋餅頁的淋醬動作（choice）：0 醬油膏、1 兩種都加、2 兩瓶輪流跳一跳再隨機淋一種、3 兩瓶搖頭；data.js 的 sauce 決定選項對應哪一種
   function sauceReact(choice) {
     const bottle = k => view.querySelector(`.fx-bottle[data-k="${k}"]`);
@@ -221,14 +248,16 @@
       const b = bottle(k), sc = sauce(k);
       const br = b.getBoundingClientRect(), sr = sc.getBoundingClientRect();
       const cx = br.left + br.width / 2, cy = br.top + br.height / 2;
-      // 瓶子倒過來（瓶口朝下），瓶口沿著醬的方向從左下移到右上
+      // 瓶子倒過來（瓶口朝下），瓶口沿著 S 型的醬從左下走到右上（路線來自 js/anims.js）
       const at = (x, y) => `translate(${x - cx}px, ${y - br.height * 0.45 - cy}px) rotate(160deg)`;
-      const p0 = at(sr.left + sr.width * 0.04, sr.bottom - sr.height * 0.3);
-      const p1 = at(sr.right - sr.width * 0.04, sr.top + sr.height * 0.3);
+      const path = (((window.SCENE_ANIM || {}).eggroll || {}).path || {})[k] || [[0.04, 0.7], [0.96, 0.3]];
+      const pts = path.map(([fx, fy], i) => ({
+        transform: at(sr.left + sr.width * fx, sr.top + sr.height * fy),
+        offset: 0.18 + 0.64 * i / (path.length - 1) }));
       sc.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }],
-                 { delay: 360, duration: 1200, fill: "both", easing: "steps(14)" });
-      return b.animate([{ transform: "none" }, { transform: p0, offset: 0.18 }, { transform: p1, offset: 0.82 },
-                        { transform: "none" }], { duration: 1900, easing: "ease-in-out" }).finished;
+                 { delay: 400, duration: 1400, fill: "both", easing: "steps(18)" });
+      return b.animate([{ transform: "none" }, ...pts, { transform: "none" }],
+                       { duration: 2200, easing: "linear" }).finished;
     }
     const hop = k => bottle(k).animate([{ transform: "none" }, { transform: "translateY(-28%)" }, { transform: "none" }],
                                        { duration: 300, easing: "ease-out" }).finished;
@@ -263,6 +292,7 @@
         <img class="vn-bg" src="${SCENE_DIR + bgName}.png" alt="">
         ${fxHtml(bgName)}
         ${rise ? `<img class="vn-rise" src="${SCENE_DIR + rise.src}" style="${geoStyle(rise)}" alt="">` : ""}
+        ${animHtml(bgName)}
         ${G.mobile ? "" : `<div class="vn-dither" style="${geoStyle(G.box)};--tint:${((G.fx || {})[bgName] || {}).tint || "#c9d3dd"}"></div>`}
         <div class="vn-bar" style="${geoStyle(G.bar)}" role="progressbar" aria-label="作答進度"
              aria-valuenow="${answeredCount()}" aria-valuemax="${QUESTION_IDS.length}"><i style="clip-path:inset(0 ${(100 - progress).toFixed(2)}% 0 0)"></i></div>
@@ -335,10 +365,13 @@
         e.stopPropagation();
         const k = Number(b.dataset.i);
         state.answers[s.id] = k;
-        if (s.react === "sauce" && !state.noAnim) {     // 蛋餅頁：先演淋醬，再換頁
+        const react = state.noAnim ? null                 // 蛋餅頁先演淋醬、冰淇淋頁先擠冰淇淋，再換頁
+          : s.react === "sauce" ? () => sauceReact(s.sauce ? s.sauce[k] : k)
+          : s.react === "icecream" ? iceReact : null;
+        if (react) {
           const here = state.step;
           chat.querySelectorAll(".vn-choice").forEach(x => { x.disabled = true; x.classList.toggle("is-chosen", x === b); });
-          sauceReact(s.sauce ? s.sauce[k] : k).then(() => setTimeout(() => { if (state.step === here) nextStep(); }, 350));
+          react().then(() => setTimeout(() => { if (state.step === here) nextStep(); }, 350));
         } else {
           nextStep();
         }

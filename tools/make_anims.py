@@ -1,0 +1,405 @@
+"""12/18 客戶核對圖（網頁\\你的段落文字 的複本）紅字要的場景動畫：從 12/17 高解析稿切出會動的部分。
+
+先跑 tools/make_scenes_hd.py，再跑這支（會重寫幾張場景底圖：把要動的東西從底圖擦掉，另存成圖層）：
+  python tools/make_anims.py
+
+產出：
+  assets/scenes/an_*.png      各場景會動的圖層（星星、紅色符號、箭頭、主角、咖哩、眨眼…）
+  assets/scenes/fx_puff.png   白煙、fx_bubble.png 沸騰泡泡（共用的小像素圖）
+  assets/scenes/fx_icecream.png  冰淇淋擠出來的分格圖（作答後播）
+  assets/scenes/fx_eggroll_sauce_*.png  蛋餅的 S 型醬（取代舊的鋸齒）
+  js/anims.js                 位置與種類，網頁讀這個檔
+"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_scenes_hd as hd  # noqa: E402
+
+OUT, ROOT = hd.OUT, hd.ROOT
+W, H = hd.W, hd.H
+U = W / 80                     # 設計稿一個像素格 = 13.5px（1080 寬）
+NAVY_TOL = 40
+
+
+def P(v, total):
+    return round(v / total * 100, 3)
+
+
+def box_pct(x0, y0, x1, y1):
+    return {"x": P(x0, W), "y": P(y0, H), "w": P(x1 - x0, W), "h": P(y1 - y0, H)}
+
+
+_empty = None
+
+
+def base(name):
+    """跟 make_scenes_hd 一樣的流程做出底圖（已量化），回傳 RGB 陣列"""
+    global _empty
+    if _empty is None:
+        a9 = hd.load(9)
+        tx0, ty0, tx1, ty1 = hd.sc(a9, hd.TRACK)
+        _empty = a9[ty0:ty1, round(hd.EMPTY_X * a9.shape[1] / hd.W0)].copy()
+    a = hd.clean(hd.load(hd.SCENES[name]), _empty)
+    return np.array(hd.quant(hd.small(a)))
+
+
+def erase(img, mask):
+    """把 mask 的像素換成最近的非 mask 像素（像素風不會糊）"""
+    _, (iy, ix) = ndimage.distance_transform_edt(mask, return_indices=True)
+    out = img.copy()
+    out[mask] = img[iy[mask], ix[mask]]
+    return out
+
+
+def cut(img, mask, name, pad=0):
+    """mask 範圍切成透明圖層，回傳位置（百分比）"""
+    ys, xs = np.where(mask)
+    x0, x1, y0, y1 = max(0, xs.min() - pad), min(W, xs.max() + 1 + pad), max(0, ys.min() - pad), min(H, ys.max() + 1 + pad)
+    rgba = np.dstack([img[y0:y1, x0:x1], np.where(mask[y0:y1, x0:x1], 255, 0).astype(np.uint8)])
+    Image.fromarray(rgba, "RGBA").save(os.path.join(OUT, name), optimize=True)
+    return dict(src=name, **box_pct(x0, y0, x1, y1))
+
+
+def save_base(name, img):
+    Image.fromarray(img).save(os.path.join(OUT, name + ".png"), optimize=True)
+
+
+def small_parts(mask, max_area):
+    lab, n = ndimage.label(mask)
+    sizes = np.bincount(lab.ravel())
+    keep = np.zeros(n + 1, bool)
+    keep[1:] = sizes[1:] <= max_area
+    return keep[lab], lab
+
+
+def twinkle_groups(img, mask, prefix, groups=3):
+    """一堆小亮點（星星、燈泡）分成幾組，每組一張圖層，網頁上錯開閃"""
+    lab, n = ndimage.label(ndimage.binary_dilation(mask, iterations=2))
+    out = []
+    for g in range(groups):
+        ids = [i for i in range(1, n + 1) if i % groups == g]
+        m = np.isin(lab, ids) & mask
+        if m.any():
+            out.append(dict(t="img", cls="an-tw", d=round(g * 0.55, 2), **cut(img, m, f"{prefix}{g}.png")))
+    return out
+
+
+def sky_stars(img, y0, y1, x0=0, x1=W):
+    """深藍夜空裡的小星星：黃／橘／白的小塊，四周大多是夜空色"""
+    f = img.astype(int)
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    navy = (b > 50) & (r < 60) & (g < 40)
+    star = ((r > 170) & (g > 110) & (b < 160)) | ((r > 200) & (g > 200) & (b > 200))
+    zone = np.zeros(star.shape, bool)
+    zone[y0:y1, x0:x1] = True
+    star &= zone
+    small, lab = small_parts(star, 4000)
+    keep = np.zeros_like(small)
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        if sl is None or not small[sl].any():
+            continue
+        ys, xs = sl
+        ring = navy[max(0, ys.start - 14):ys.stop + 14, max(0, xs.start - 14):xs.stop + 14]
+        if ring.mean() > 0.45:
+            keep[sl] |= lab[sl] == i + 1
+    return keep
+
+
+# ---------- 共用小圖：白煙、泡泡 ----------
+
+def grid_sprite(rows, colors, cell):
+    h, w = len(rows), len(rows[0])
+    a = np.zeros((h, w, 4), np.uint8)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in colors:
+                a[y, x] = colors[ch]
+    return Image.fromarray(a, "RGBA").resize((round(w * cell), round(h * cell)), Image.NEAREST)
+
+
+def make_common():
+    puff = grid_sprite(["..###..", ".#####.", "#######", "####:##", ".#:::#."],
+                       {"#": (255, 255, 255, 250), ":": (214, 224, 234, 250)}, U)
+    puff.save(os.path.join(OUT, "fx_puff.png"), optimize=True)
+    bub = grid_sprite([".##.", "#..#", "#..#", ".##."], {"#": (255, 255, 255, 230)}, U * 0.75)
+    bub.save(os.path.join(OUT, "fx_bubble.png"), optimize=True)
+
+
+def puff(x, y, w, n=4, dur=2.6, rise=4.2, spread=0.6):
+    """x,y＝冒煙的位置（場景 px）、w＝一團煙的寬；rise＝往上飄幾個「煙高」"""
+    return dict(t="puff", x=P(x - w / 2, W), y=P(y - w * 5 / 7, H), w=P(w, W), n=n, dur=dur, rise=rise, spread=spread)
+
+
+def bubbles(pts, w=U * 4):
+    return dict(t="bubble", w=P(w, W), pts=[[P(x - w / 2, W), P(y - w / 2, H)] for x, y in pts])
+
+
+# ---------- 各場景 ----------
+
+def market():
+    # 蛋餅攤（中間那攤）冒白煙
+    return [puff(560, 880, 150, n=4, dur=2.8, rise=2.6), puff(660, 890, 110, n=3, dur=2.4, rise=2.6)]
+
+
+def smoke():
+    # 遠方那團白煙：從樓頂繼續往上冒
+    return [puff(650, 730, 210, n=5, dur=3.8, rise=2.6, spread=0.8), puff(520, 700, 160, n=4, dur=3.3, rise=2.8)]
+
+
+def curry2():
+    img = base("curry2")
+    f = img.astype(int)
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    items = []
+    # 男生的咖哩：橘黃色（不含湯匙、手、盤子），擦掉換盤子的白，另存一層讓它翻動
+    zone = np.zeros(r.shape, bool)
+    zone[760:990, 680:1010] = True
+    curry = zone & (r > 180) & (g > 60) & (g < 225) & (b < 120)
+    curry = ndimage.binary_opening(curry, np.ones((3, 3)))
+    lay = cut(img, curry, "an_curry2_curry.png")
+    plate = np.array([255, 255, 255], np.uint8)
+    img[curry] = plate
+    items.append(dict(t="img", cls="an-toss", d=0, **lay))
+    # 女生眨眼：眼睛那一塊（黑、白、灰）蓋上皮膚色，下緣畫一條閉眼的線
+    ex0, ey0, ex1, ey1 = 214, 547, 372, 606
+    patch = img[ey0:ey1, ex0:ex1].copy()
+    skin = np.array([254, 217, 169], np.uint8)
+    pf = patch.astype(int)
+    eye = (pf.max(axis=2) < 70) | (pf.min(axis=2) > 200) | ((np.abs(pf[..., 0] - pf[..., 2]) < 25) & (pf[..., 0] > 150))
+    alpha = np.zeros(patch.shape[:2], np.uint8)
+    alpha[eye] = 255
+    patch[eye] = skin
+    ly = round(ey1 - ey0 - U * 0.9)
+    for x0e, x1e in ((0, 74), (98, ex1 - ex0)):          # 兩隻眼睛各一條線
+        cols = np.where(eye[:, x0e:x1e].any(axis=0))[0]
+        if len(cols):
+            a0, a1 = x0e + cols.min(), x0e + cols.max() + 1
+            patch[ly:ly + round(U * 0.8), a0:a1] = (20, 14, 10)
+            alpha[ly:ly + round(U * 0.8), a0:a1] = 255
+    Image.fromarray(np.dstack([patch, alpha]), "RGBA").save(os.path.join(OUT, "an_curry2_blink.png"), optimize=True)
+    items.append(dict(t="img", cls="an-blink", d=0, src="an_curry2_blink.png", **box_pct(ex0, ey0, ex1, ey1)))
+    save_base("curry2", img)
+    return items
+
+
+def red_mask(img, x0, y0, x1, y1):
+    f = img.astype(int)
+    m = np.zeros(f.shape[:2], bool)
+    m[y0:y1, x0:x1] = True
+    return m & (f[..., 0] > 200) & (f[..., 1] < 80) & (f[..., 2] < 80)
+
+
+def hotpot():
+    img = base("hotpot")
+    marks = red_mask(img, 700, 120, 1080, 460)
+    lay = cut(img, marks, "an_hotpot_marks.png")
+    img = erase(img, ndimage.binary_dilation(marks, iterations=2))
+    save_base("hotpot", img)
+    pts = [(180, 600), (300, 760), (230, 860), (380, 520), (140, 760), (330, 640),     # 紅湯
+           (560, 560), (700, 700), (620, 840), (760, 560), (520, 700), (680, 900)]     # 白湯
+    return [dict(t="img", cls="an-flash", d=0, **lay), bubbles(pts),
+            puff(300, 360, 150, n=4, dur=3.0, rise=1.4), puff(620, 360, 150, n=4, dur=3.4, rise=1.4)]
+
+
+def taro():
+    img = base("taro")
+    arrow = red_mask(img, 330, 180, 640, 420)
+    lay = cut(img, arrow, "an_taro_arrow.png")
+    img = erase(img, ndimage.binary_dilation(arrow, iterations=2))
+    save_base("taro", img)
+    pts = [(220, 640), (320, 780), (250, 900), (360, 560), (520, 620), (600, 780), (540, 900), (640, 600)]
+    return [dict(t="img", cls="an-nudge", d=0, **lay), bubbles(pts),
+            puff(280, 480, 140, n=3, dur=3.0, rise=1.6), puff(560, 480, 140, n=3, dur=3.3, rise=1.6)]
+
+
+def nightmarket():
+    img = base("nightmarket")
+    x0, y0, x1, y1 = 470, 505, 830, 1000
+    r = img[y0:y1, x0:x1].astype(int)
+    blk = ndimage.binary_dilation(r.max(2) < 12, np.ones((17, 17)))
+    ch = ndimage.binary_erosion(ndimage.binary_fill_holes(blk), np.ones((17, 17)))
+    lab, _ = ndimage.label(ch)
+    s = np.bincount(lab.ravel())
+    s[0] = 0
+    ch = lab == np.argmax(s)
+    M = np.zeros(img.shape[:2], bool)
+    M[y0:y1, x0:x1] = ch
+    lay = cut(img, M, "an_nightmarket_walker.png")
+    # 主角後面的背景：沿著道路透視方向（消失點）把四周的顏色延伸進來，一格一格補
+    hole = ndimage.binary_dilation(M, np.ones((9, 9)))
+    near_black = np.zeros_like(hole)
+    near_black[y0 - 10:y1 + 10, x0 - 10:x1 + 10] = img[y0 - 10:y1 + 10, x0 - 10:x1 + 10].max(axis=2) < 70
+    hole |= ndimage.binary_dilation(M, np.ones((31, 31))) & near_black
+    VX, VY = 659, 672
+    out = img.copy()
+    for y, x in zip(*np.where(hole)):
+        cy, cx = (int(y / U) + .5) * U, (int(x / U) + .5) * U
+        dx, dy = cx - VX, cy - VY
+        L = np.hypot(dx, dy)
+        dx, dy = (dx / L, dy / L) if L > 20 else (0.0, 1.0)
+        px, py = cx, cy
+        for _ in range(400):
+            px += dx * 3
+            py += dy * 3
+            ix, iy = int(px), int(py)
+            if not (0 <= ix < W and 0 <= iy < H) or not hole[iy, ix]:
+                break
+        for _ in range(60):                              # 碰到殘留的黑色描邊就再往外找
+            sy, sx = min(max(int(py + dy * 7), 0), H - 1), min(max(int(px + dx * 7), 0), W - 1)
+            if img[sy, sx].max() >= 70:
+                break
+            px += dx * 3
+            py += dy * 3
+        out[y, x] = img[sy, sx]
+    img = out
+    stars = sky_stars(img, 90, 420)
+    items = [dict(t="img", cls="an-walk", d=0, **lay)] + twinkle_groups(img, stars, "an_nightmarket_star")
+    img = erase(img, ndimage.binary_dilation(stars, iterations=2))
+    save_base("nightmarket", img)
+    return items
+
+
+def eggstall():
+    img = base("eggstall")
+    f = img.astype(int)
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    items = []
+    # 蛋招牌發光：整顆蛋切一層（底圖不動），網頁上一亮一暗
+    egg = np.zeros(r.shape, bool)
+    egg[150:460, 440:700] = True
+    egg &= ((r > 200) & (g > 180) & (b < 90)) | ((r > 190) & (g > 230) & (b > 220)) | ((r < 140) & (g > 180) & (b > 220))
+    lab, _ = ndimage.label(egg)
+    s = np.bincount(lab.ravel())
+    s[0] = 0
+    egg = ndimage.binary_fill_holes(lab == np.argmax(s))
+    yel_rows = np.where((egg & (r > 200) & (g > 180) & (b < 90)).any(axis=1))[0]
+    egg[yel_rows.max() + 1:] = False                     # 黃框最下面那列以下是招牌底座，不算蛋
+    items.append(dict(t="img", cls="an-glow", d=0, **cut(img, egg, "an_eggstall_egg.png")))
+    # 星星（夜空裡的小黃點）
+    stars = sky_stars(img, 90, 1000)
+    stars &= ~ndimage.binary_dilation(egg, iterations=20)
+    # 兩側樹枝上的小燈：在左右兩區、不是夜空也不是綠樹的小亮點
+    zone = np.zeros(r.shape, bool)
+    zone[300:560, :250] = True
+    zone[300:560, 830:] = True
+    navy = (b > 50) & (r < 60) & (g < 40)
+    bright = (f.max(axis=2) > 150) & ~navy & ~((g > r + 30) & (g > b))
+    lights, _ = small_parts(bright & zone & ~stars, 1500)
+    items += twinkle_groups(img, stars, "an_eggstall_star")
+    for it in twinkle_groups(img, lights, "an_eggstall_light", groups=2):
+        it["cls"] = "an-blinklight"
+        items.append(it)
+    img = erase(img, ndimage.binary_dilation(stars | lights, iterations=2))
+    save_base("eggstall", img)
+    return items
+
+
+def steak():
+    # 牛排由下往上淡入後：鐵板上的醬冒泡、牛排冒煙（等淡入結束再開始）
+    pts = [(170, 760), (330, 830), (520, 860), (760, 840), (900, 720), (140, 600)]
+    it = [bubbles(pts), puff(330, 560, 150, n=4, dur=3.0, rise=1.8), puff(480, 540, 120, n=3, dur=2.6, rise=1.8)]
+    for x in it:
+        x["after"] = 1.3
+    return it
+
+
+def icecream():
+    """作答後：中間出口下面先出現紙杯，冰淇淋一圈一圈擠上去（5 格分格圖）"""
+    c = U * 1.8                                      # 放大一點才看得清楚
+    cw, ch = 9, 11                                   # 每格 9×11 個像素格
+    frames = []
+    V, S, O, CUP, CUP2 = (255, 247, 230, 255), (236, 214, 186, 255), (20, 16, 24, 255), (236, 64, 84, 255), (255, 255, 255, 255)
+    tiers = [(1, 7, 7), (2, 6, 5), (3, 5, 3)]        # (第幾層, 寬, 由下往上的列)
+    for k in range(5):
+        a = np.zeros((ch, cw, 4), np.uint8)
+        # 紙杯（下面 3 列）
+        for yy, (l, rr) in zip(range(8, 11), [(1, 8), (1, 8), (2, 7)]):
+            a[yy, l:rr] = CUP
+            a[yy, l] = O
+            a[yy, rr - 1] = O
+        a[9, 3:6] = CUP2
+        a[10, 2:7] = O
+        if k >= 1 and k < 4:                         # 出口流下來的那條
+            a[0:8 - (k - 1) * 2, 4] = V
+        for t, wdt, row in tiers:
+            if k > t:
+                l = (cw - wdt) // 2
+                a[row, l:l + wdt] = V
+                a[row, l] = O
+                a[row, l + wdt - 1] = O
+                a[row - 1, l + 1:l + wdt - 1] = S if t == 1 else V
+        if k == 4:
+            a[1, 4] = V
+            a[0, 4] = O
+        frames.append(a)
+    sheet = np.hstack(frames)
+    Image.fromarray(sheet, "RGBA").resize((round(sheet.shape[1] * c), round(ch * c)), Image.NEAREST).save(
+        os.path.join(OUT, "fx_icecream.png"), optimize=True)
+    cx, top = 630, 668                               # 中間出口的位置
+    w, h = cw * c, ch * c
+    return [dict(t="seq", cls="an-ice", src="fx_icecream.png", frames=5, **box_pct(cx - w / 2, top, cx + w / 2, top + h))]
+
+
+def eggroll_sauce():
+    """S 型的醬：沿著蛋餅從左下到右上的波浪，畫在像素格上；另外給瓶子走的路線"""
+    js = open(os.path.join(ROOT, "js", "scenes_m.js"), encoding="utf-8").read()
+    geo = json.loads(js[js.index("=") + 1:js.rindex(";")])["fx"]["eggroll"]["sauce"]["sauces"]
+    paths = {}
+    colors = {"ketchup": ((228, 36, 40), (255, 128, 118)), "soy": ((108, 56, 22), (170, 98, 50))}
+    for k, gk in geo.items():
+        w, h = round(gk["w"] / 100 * W), round(gk["h"] / 100 * H)
+        gx, gy = int(w / U * 1.0), int(h / U * 1.0)
+        a = np.zeros((gy + 1, gx + 1, 4), np.uint8)
+        pts = []
+        dxp, dyp = 0.88 * w, -0.64 * h                           # 沿蛋餅的斜線（左下 → 右上）
+        L = np.hypot(dxp, dyp)
+        nxp, nyp = -dyp / L, dxp / L                             # 法向量
+        for t in np.linspace(0, 1, 400):
+            off = 0.15 * h * np.sin(2 * np.pi * 2.25 * t)
+            xp = 0.06 * w + dxp * t + nxp * off
+            yp = 0.82 * h + dyp * t + nyp * off
+            x, y = min(max(xp / w, 0), 0.97), min(max(yp / h, 0), 0.95)
+            pts.append((x, y))
+            cx, cy = int(x * gx), int(y * gy)
+            main, hi = colors[k]
+            a[cy:cy + 2, cx:cx + 2] = (*main, 255)
+        for (x, y) in pts[::9]:                                  # 上緣點幾個亮色
+            cx, cy = int(x * gx), int(y * gy)
+            if a[cy, cx, 3]:
+                a[cy, cx] = (*colors[k][1], 255)
+        Image.fromarray(a, "RGBA").resize((w, h), Image.NEAREST).save(
+            os.path.join(OUT, f"fx_eggroll_sauce_{k}.png"), optimize=True)
+        paths[k] = [[round(x + 1 / gx, 3), round(y + 1 / gy, 3)] for x, y in pts[::25]]
+    return {"path": paths}
+
+
+def main():
+    make_common()
+    anim = {
+        "market": market(),
+        "smoke": smoke(),
+        "curry2": curry2(),
+        "hotpot": hotpot(),
+        "taro": taro(),
+        "nightmarket": nightmarket(),
+        "eggstall": eggstall(),
+        "steak": steak(),
+        "icecream": icecream(),
+        "eggroll": eggroll_sauce(),
+    }
+    with open(os.path.join(ROOT, "js", "anims.js"), "w", encoding="utf-8") as f:
+        f.write("// 由 tools/make_anims.py 自動產生，請勿手改。12/18 核對圖的場景動畫，位置為佔 9:16 場景的百分比。\n")
+        f.write("window.SCENE_ANIM = " + json.dumps(anim, ensure_ascii=False, indent=1) + ";\n")
+    for k, v in anim.items():
+        n = len(v) if isinstance(v, list) else 1
+        print(k, n, "個圖層")
+
+
+if __name__ == "__main__":
+    main()
