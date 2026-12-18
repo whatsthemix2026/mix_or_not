@@ -578,7 +578,7 @@
                     <div class="fb-bar"><span>寫給我們.txt</span><span class="rs-ctl" aria-hidden="true"><i></i><i></i><i></i></span></div>
                     <label class="sr-only" for="fb-text">想對我們說的話</label>
                     <textarea id="fb-text" maxlength="${FB_MAX}" rows="4"
-                      placeholder="玩完有什麼想法？喜歡哪隻角色、覺得哪裡怪怪的，都可以寫給我們（不用留名字）"></textarea>
+                      placeholder="有什麼感想都可以告訴我們"></textarea>
                     <div class="fb-foot"><span class="fb-count" aria-hidden="true">0 / ${FB_MAX}</span>
                       <button type="submit" class="rs-btn fb-send" disabled>送出</button></div>
                   </div>
