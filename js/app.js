@@ -2,6 +2,9 @@
   const { TYPES, TYPE_ORDER, CHARS, QUESTIONS, QUESTION_IDS, SCRIPT, Stats } = window;
   const LETTERS = "ABCDE";
   const SCENE_HOLD_MS = 1400;
+  // 圖片網址加上跟 app.js 一樣的版本號（index.html 的 ?v=），換圖後手機（尤其 LINE 內建瀏覽器）才不會一直用舊的暫存
+  const ASSET_V = document.currentScript ? new URL(document.currentScript.src).searchParams.get("v") : "";
+  const asset = p => (ASSET_V && !/^(data:|blob:|https?:)/.test(p) ? `${p}${p.includes("?") ? "&" : "?"}v=${ASSET_V}` : p);
 
   const $ = sel => document.querySelector(sel);
   const stage = $("#stage");
@@ -140,17 +143,17 @@
     const chars = C.layers.map(l => {
       const i = order[l.line]++;
       const delay = (l.line === "kanji" ? 0.9 : 0) + i * 0.09;   // 先跳 MIX OR NOT???，再跳 [怎麼拌]
-      return `<img class="cover-char line-${l.line}" src="${dir + l.src}" alt="" style="${pos(l)};--d:${delay.toFixed(2)}s">`;
+      return `<img class="cover-char line-${l.line}" src="${asset(dir + l.src)}" alt="" style="${pos(l)};--d:${delay.toFixed(2)}s">`;
     }).join("");
     view.innerHTML = `
       <h1 class="sr-only">MIX OR NOT??? 怎麼拌</h1>
       <div class="cover-art">
-        <img class="cover-bg" src="${dir + C.bg}" alt="">
+        <img class="cover-bg" src="${asset(dir + C.bg)}" alt="">
         ${Object.entries(C.bands || {}).map(([k, b]) =>
-          `<div class="cover-band ${k}" style="top:${b.y}%;height:${b.h}%"><img src="${dir + b.src}" alt=""></div>`).join("")}
+          `<div class="cover-band ${k}" style="top:${b.y}%;height:${b.h}%"><img src="${asset(dir + b.src)}" alt=""></div>`).join("")}
         ${chars}
         <button class="cover-start" type="button" aria-label="開始測驗" style="${pos(C.start)};height:${C.start.h}%">
-          <img src="${dir + C.start.src}" alt="">
+          <img src="${asset(dir + C.start.src)}" alt="">
         </button>
       </div>`;
     view.querySelector(".cover-start").addEventListener("click", () => {
@@ -183,14 +186,14 @@
 
   function preloadNext() {
     const n = SCRIPT[state.step + 1];
-    if (n && n.t === "vn") new Image().src = SCENE_DIR + n.bg + ".png";
-    if (n && n.t === "hatch") new Image().src = SCENE_DIR + "egg.png";
+    if (n && n.t === "vn") new Image().src = asset(SCENE_DIR + n.bg + ".png");
+    if (n && n.t === "hatch") new Image().src = asset(SCENE_DIR + "egg.png");
   }
 
   // 場景特效（位置、圖檔都來自 js/scenes.js，由 tools/make_scenes.py 產生）
   function fxHtml(bg) {
     const F = (sceneGeo(bg).fx || {})[bg] || {};
-    const src = f => SCENE_DIR + f;
+    const src = f => asset(SCENE_DIR + f);
     let h = "";
     if (F.clouds) {                                   // 雲：一條可以左右接起來的雲層，慢慢往右飄
       const c = F.clouds;
@@ -217,7 +220,7 @@
   function animHtml(bg) {
     const A = (window.SCENE_ANIM || {})[bg];
     if (!Array.isArray(A)) return "";
-    const src = f => SCENE_DIR + f;
+    const src = f => asset(SCENE_DIR + f);
     return A.map(it => {
       const after = it.after || 0;
       if (it.t === "img") return `<img class="an ${it.cls}" src="${src(it.src)}" style="${geoStyle(it)};--d:${it.d || 0}s" alt="">`;
@@ -286,12 +289,12 @@
     const progress = answeredCount() / QUESTION_IDS.length * 100;
     stage.className = "stage bg-vn";
     // 用完整網址：CSS 變數裡的相對路徑會被當成相對於 css/ 資料夾
-    stage.style.setProperty("--vn-bg", `url("${new URL(SCENE_DIR + bgName + ".png", location.href).href}")`);
+    stage.style.setProperty("--vn-bg", `url("${new URL(asset(SCENE_DIR + bgName + ".png"), location.href).href}")`);
     return `
       <div class="vn-art${G.mobile ? " is-m" : ""}">
-        <img class="vn-bg" src="${SCENE_DIR + bgName}.png" alt="">
+        <img class="vn-bg" src="${asset(SCENE_DIR + bgName + ".png")}" alt="">
         ${fxHtml(bgName)}
-        ${rise ? `<img class="vn-rise" src="${SCENE_DIR + rise.src}" style="${geoStyle(rise)}" alt="">` : ""}
+        ${rise ? `<img class="vn-rise" src="${asset(SCENE_DIR + rise.src)}" style="${geoStyle(rise)}" alt="">` : ""}
         ${animHtml(bgName)}
         ${G.mobile ? "" : `<div class="vn-dither" style="${geoStyle(G.box)};--tint:${((G.fx || {})[bgName] || {}).tint || "#c9d3dd"}"></div>`}
         <div class="vn-bar" style="${geoStyle(G.bar)}" role="progressbar" aria-label="作答進度"
@@ -335,7 +338,7 @@
     const actor = G.actors && G.actors[s.bg];
 
     view.innerHTML = vnFrame(s.bg, `
-      ${actor ? `<img class="vn-actor" src="${SCENE_DIR}actor_${s.bg}.png" style="${geoStyle(actor)}" alt="">` : ""}
+      ${actor ? `<img class="vn-actor" src="${asset(SCENE_DIR + "actor_" + s.bg + ".png")}" style="${geoStyle(actor)}" alt="">` : ""}
       ${s.todo ? `<span class="vn-todo">插圖待補：${esc(s.todo)}</span>` : ""}
       <div class="vn-box" style="${geoStyle(G.text)}">
         <div class="vn-chat" role="log" aria-live="polite"></div>
@@ -416,7 +419,7 @@
     view.innerHTML = vnFrame("eggstall", `
       <div class="hatch${id ? " is-asking" : ""}">
         <div class="hatch-stage">
-          <img class="hatch-egg" src="${SCENE_DIR}egg.png" alt="精靈蛋">
+          <img class="hatch-egg" src="${asset(SCENE_DIR + "egg.png")}" alt="精靈蛋">
           <img class="hatch-char" alt="" hidden>
           <div class="hatch-flash" hidden></div>
         </div>
@@ -441,7 +444,7 @@
       Sound.sfx("hatch");
       flash.hidden = false;
       egg.hidden = true;
-      if (C) { ch.src = C.img; ch.hidden = false; }
+      if (C) { ch.src = asset(C.img); ch.hidden = false; }
       text.textContent = `孵出來了！是「${C ? C.name : T.name}」！`;
       btn.hidden = false;
     }
@@ -541,7 +544,7 @@
         <div class="rs-top">
           ${C ? `<p class="rs-quote">${esc(C.quote)}</p>` : ""}
           <div class="rs-figure">
-            ${C ? `<img src="${esc(stillOnly() ? (C.still || C.img) : C.img)}" alt="${esc(C.name)}（${esc(C.pair)}）">` : ""}
+            ${C ? `<img src="${esc(asset(stillOnly() ? (C.still || C.img) : C.img))}" alt="${esc(C.name)}（${esc(C.pair)}）">` : ""}
           </div>
           <div class="rs-wins">
             <div class="rs-win rs-win-back" aria-hidden="true"><span class="rs-ctl"><i></i><i></i><i></i></span></div>
@@ -806,7 +809,7 @@
     g.fillStyle = "#F4F1F1"; g.fillRect(sx, sy + 53, 40, 56);
     g.fillStyle = "#333"; [0, 1, 2].forEach(i => g.fillRect(sx + 12, sy + 68 + i * 10, 16, 4));
     // 角色（像素圖放大不模糊）
-    const img = C ? await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = C.still || C.img; }) : null;
+    const img = C ? await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = asset(C.still || C.img); }) : null;
     if (img) {
       g.imageSmoothingEnabled = false;
       const boxW = 740, boxH = 740;
