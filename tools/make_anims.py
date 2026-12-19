@@ -379,9 +379,28 @@ def eggroll_sauce():
     return {"path": paths}
 
 
+def desert():
+    """12/19 客戶：沙漠路牌上的蛋換回之前的顏色（亮紅斑點、偏橘的黃），只改蛋的範圍，形狀不動"""
+    img = base("desert")
+    x0, y0, x1, y1 = 590, 660, 760, 900
+    reg = img[y0:y1, x0:x1].astype(int)
+    yellow = (reg[..., 0] > 190) & (reg[..., 1] > 140) & (reg[..., 2] < 60)
+    ys = np.where(yellow.any(axis=1))[0]
+    top, bot = ys.min(), ys.max() + 1                 # 蛋的上下（下面的路牌柱子同色，不能動）
+    cmap = {(109, 37, 47): (229, 1, 0), (253, 221, 0): (252, 220, 73), (235, 196, 17): (254, 208, 1),
+            (223, 175, 14): (248, 179, 0), (202, 154, 24): (244, 150, 0)}
+    sub = img[y0 + top:y0 + bot, x0:x1]
+    for src, dst in cmap.items():
+        m = (np.abs(sub.astype(int) - src).sum(axis=2) < 24)
+        sub[m] = dst
+    save_base("desert", img)
+    return []
+
+
 def main():
     make_common()
     anim = {
+        "desert": desert(),
         "market": market(),
         "smoke": smoke(),
         "curry2": curry2(),

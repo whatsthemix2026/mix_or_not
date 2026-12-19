@@ -1,5 +1,6 @@
 // 由 tools/make_anims.py 自動產生，請勿手改。12/18 核對圖的場景動畫，位置為佔 9:16 場景的百分比。
 window.SCENE_ANIM = {
+ "desert": [],
  "market": [
   {
    "t": "puff",

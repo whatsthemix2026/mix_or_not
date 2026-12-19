@@ -554,22 +554,28 @@
         </div>
         <div class="rs-body">
           <div class="rs-card">
-            <span class="rs-tab2" aria-hidden="true"></span><span class="rs-tab" aria-hidden="true"></span>
+            <div class="rs-tabs" role="tablist" aria-label="結果分頁">
+              <button type="button" class="rs-tab is-on" role="tab" id="rs-t1" aria-controls="rs-p1" aria-selected="true">你的人格</button>
+              <button type="button" class="rs-tab" role="tab" id="rs-t2" aria-controls="rs-p2" aria-selected="false" tabindex="-1">大家的選擇</button>
+            </div>
             <div class="rs-scroll" tabindex="0" aria-label="人格介紹">
               <div class="rs-inner">
+               <div class="rs-page" id="rs-p1" role="tabpanel" aria-labelledby="rs-t1">
                 <div class="rs-title">
                   <h2 id="rs-type-name" class="rs-type">${esc(T.name)}</h2>
                   <p class="rs-tags">${esc(tags.join(" "))}</p>
                 </div>
                 ${C ? `
-                <h3>你的自然象徵：</h3><p>${esc(C.nature)}</p>
-                <h3>你是這樣的人</h3><p>${esc(C.about)}</p>
-                <h3>但有時候……</h3><p>${esc(C.flip)}</p>` : `<p>${esc(T.desc)}</p>`}
+                <h3>你的自然象徵：</h3><p>${words(C.nature)}</p>
+                <h3>你是這樣的人</h3><p>${words(C.about)}</p>
+                <h3>但有時候……</h3><p>${words(C.flip)}</p>` : `<p>${words(T.desc)}</p>`}
                 <h3>別人可能這樣看你</h3>
                 <button type="button" class="label-peel" aria-expanded="false">
                   <span class="label-front">${esc(T.stereotype)}<small>點一下，撕開標籤</small></span>
                   <span class="label-back" hidden><b>${esc(T.fact.num)}</b>${esc(T.fact.text)}<small>資料來源：本專題田野調查</small></span>
                 </button>
+               </div>
+               <div class="rs-page" id="rs-p2" role="tabpanel" aria-labelledby="rs-t2" hidden>
                 <h3>大家的選擇</h3>
                 <div id="stats" class="stats"><p class="muted">統計載入中…</p></div>
                 <h3 id="fb-title">意見箱</h3>
@@ -584,6 +590,7 @@
                   </div>
                   <p class="fb-msg" role="status" aria-live="polite"></p>
                 </form>
+               </div>
               </div>
             </div>
           </div>
@@ -610,9 +617,45 @@
       peel.classList.toggle("is-peeled", !open);
     });
     setupScrollbar();
+    setupTabs();
     setupFeedback(res.type);
     Stats.submit(answerList, res.type).finally(() =>
       Stats.load(answerList, res.type).then(st => renderStats(st, answerList, res.type)));
+  }
+
+  // 12/19 客戶：介紹卡上緣的兩個資料夾分頁＝第一頁人格介紹、第二頁大家的選擇＋意見箱
+  function setupTabs() {
+    const tabs = [...view.querySelectorAll(".rs-tab")], sc = view.querySelector(".rs-scroll");
+    function show(i, focus) {
+      tabs.forEach((t, k) => {
+        const on = k === i;
+        t.classList.toggle("is-on", on);
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        view.querySelector("#" + t.getAttribute("aria-controls")).hidden = !on;
+      });
+      sc.scrollTop = 0;
+      sc.dispatchEvent(new Event("scroll"));
+      if (focus) tabs[i].focus();
+    }
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => show(i));
+      t.addEventListener("keydown", e => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); show(1 - i, true); }
+      });
+    });
+  }
+
+  // 12/19 客戶：結果頁斷句。用瀏覽器的中文斷詞把每個詞包起來不讓它斷在中間（「柔／軟」「判／斷」），
+  // 瀏覽器不支援就照原本的方式
+  const segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter("zh-Hant", { granularity: "word" }) : null;
+  function words(text) {
+    if (!segmenter) return esc(text);
+    let out = "";
+    for (const { segment, isWordLike } of segmenter.segment(text)) {
+      out += isWordLike && [...segment].length > 1 ? `<span class="nb">${esc(segment)}</span>` : esc(segment);
+    }
+    return out;
   }
 
   // 介紹卡右邊的像素捲軸（設計稿：▲、拉桿、▼）；手機上照樣可以直接滑內容
