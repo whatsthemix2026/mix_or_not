@@ -83,6 +83,12 @@ def bar_fill():
     x0, y0, x1, y1 = sc(a, TRACK)
     hdr = a[y0:y1].astype(int)
     cyan = (hdr[..., 1] > 170) & (hdr[..., 2] > 170) & (hdr[..., 0] < 140)
+    # 12/20：去掉零星雜點（之前把上方一顆雜點也算進範圍，滿格圖整個往下偏、蓋到外框）
+    from scipy import ndimage
+    lab, n = ndimage.label(cyan)
+    if n:
+        sizes = ndimage.sum(cyan, lab, range(1, n + 1))
+        cyan = np.isin(lab, 1 + np.where(sizes >= 0.2 * sizes.max())[0])
     cols = np.where(cyan.any(axis=0))[0]
     starts = [c for c in cols if c - 1 not in set(cols)]
     pitch = (starts[-1] - starts[0]) / (len(starts) - 1)
@@ -102,6 +108,15 @@ def bar_fill():
     out = out.resize((max(1, round((fx1 - fx0) * W / w)), max(1, round((fy1 - fy0) * H / h))), Image.LANCZOS)
     out.save(os.path.join(OUT, "bar_fill_m.png"), optimize=True)
     return pct((fx0, fy0 + y0, fx1, fy1 + y0), 1 / w, 1 / h)
+
+
+def even_bar_fill(w=776, h=29, n=12):
+    """12/20：滿格圖重畫成 12 格等寬（12 題，答一題亮一格）（原本照設計稿補格，最後一格比較寬），尺寸剛好等於背景的槽"""
+    a = np.zeros((h, w, 4), np.uint8)
+    a[...] = (0, 245, 230, 255)
+    for k in range(1, n):
+        a[:, round(k * w / n)] = (0, 200, 196, 255)
+    Image.fromarray(a, "RGBA").save(os.path.join(OUT, "bar_fill_m.png"), optimize=True)
 
 
 def save_rgba(arr, name):
@@ -282,7 +297,11 @@ def main():
     tx0, ty0, tx1, ty1 = sc(a9, TRACK)
     empty_col = a9[ty0:ty1, round(EMPTY_X * a9.shape[1] / W0)].copy()
     geo = {k: pct(v) for k, v in GEO.items()}
-    geo["bar"] = bar_fill()
+    bar_fill()
+    even_bar_fill()
+    # 12/20：滿格圖直接對齊背景上的槽（內側 x 136–911、y 70–98，1080×1920），
+    # 第 20 頁設計稿裡的青色格子位置跟其他頁的槽差了約 10px，用它會歪
+    geo["bar"] = {"x": 136 / 10.8, "y": 70 / 19.2, "w": 776 / 10.8, "h": 29 / 19.2}
     geo["rise"] = {}
     geo["fx"] = {}
     geo["actors"] = {}                                    # 舊版沙漠的蛋（另外切出來的角色）新圖已經畫在背景裡
