@@ -290,13 +290,10 @@
     return M && M.scenes.includes(bg) ? Object.assign({}, G, M, { mobile: true }) : G;
   }
 
-  // 12/22 客戶：進度條到哪裡要更明顯 → 目前這格閃爍、剛填滿的那格亮一下、右邊顯示 n/12
+  // 12/22 客戶：進度條目前這格用淺色標出（不閃、不顯示數字）
   function barMarks() {
     const n = answeredCount(), N = QUESTION_IDS.length, w = 100 / N;
-    const prev = state.lastBar == null ? n : state.lastBar;
-    state.lastBar = n;
-    return (n < N ? `<b class="bar-now" style="left:${(n * w).toFixed(3)}%;width:${w.toFixed(3)}%"></b>` : "") +
-      (n > prev ? `<b class="bar-just" style="left:${((n - 1) * w).toFixed(3)}%;width:${w.toFixed(3)}%"></b>` : "");
+    return n < N ? `<b class="bar-now" style="left:${(n * w).toFixed(3)}%;width:${w.toFixed(3)}%"></b>` : "";
   }
 
   function vnFrame(bgName, inner) {
