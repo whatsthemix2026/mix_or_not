@@ -252,11 +252,18 @@
       const br = b.getBoundingClientRect(), sr = sc.getBoundingClientRect();
       const cx = br.left + br.width / 2, cy = br.top + br.height / 2;
       // 瓶子倒過來（瓶口朝下），瓶口沿著 S 型的醬從左下走到右上（路線來自 js/anims.js）
-      const at = (x, y) => `translate(${x - cx}px, ${y - br.height * 0.45 - cy}px) rotate(160deg)`;
+      // 12/22：瓶口要剛好落在醬上。瓶子的旋轉中心是底部中間（.fx-bottle 的 transform-origin，跳一跳用的），
+      // 轉 160° 後瓶口（圖最上緣中間）在旋轉中心的 (h·sin, −h·cos) → 扣掉這段位移；
+      // 醬是由左往右露出來，所以每個點到達的時間照它的橫向位置排，瓶口跟著醬的前緣走
+      const ANG = 160 * Math.PI / 180;
+      const tipX = br.height * Math.sin(ANG), tipY = -br.height * Math.cos(ANG);
+      const at = (x, y) => `translate(${x - tipX - cx}px, ${y - tipY - br.bottom}px) rotate(160deg)`;
       const path = (((window.SCENE_ANIM || {}).eggroll || {}).path || {})[k] || [[0.04, 0.7], [0.96, 0.3]];
-      const pts = path.map(([fx, fy], i) => ({
-        transform: at(sr.left + sr.width * fx, sr.top + sr.height * fy),
-        offset: 0.18 + 0.64 * i / (path.length - 1) }));
+      let last = 0.1;
+      const pts = path.map(([fx, fy]) => {
+        last = Math.max(last + 0.001, 0.18 + 0.64 * fx);
+        return { transform: at(sr.left + sr.width * fx, sr.top + sr.height * fy), offset: Math.min(last, 0.86) };
+      });
       sc.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }],
                  { delay: 400, duration: 1400, fill: "both", easing: "steps(18)" });
       return b.animate([{ transform: "none" }, ...pts, { transform: "none" }],

@@ -43,8 +43,20 @@ def pct(box, sx=1 / W0, sy=1 / H0):
             "w": round((x1 - x0) * sx * 100, 3), "h": round((y1 - y0) * sy * 100, 3)}
 
 
+# 12/22：改用客戶 12/21 更新的 手機板.ai（向量），直接關掉反鋸齒畫成 1080×1920：
+# 顏色跟設計稿一模一樣（之前從 jpg 縮小再壓 96 色，仙人掌的粉紅花、路牌的咖啡色被併成暗紅）
+AI_SRC = r"D:\大專檔案-20261003T125815Z-1-001\我方產出\新素材\手機板_1221.ai"
+_ai_cache = {}
+
+
 def load(n):
-    return np.asarray(Image.open(os.path.join(SRC, "手機板-%02d.jpg" % n)).convert("RGB")).copy()
+    if n not in _ai_cache:
+        import fitz
+        fitz.TOOLS.set_aa_level(0)
+        page = fitz.open(AI_SRC)[n - 1]
+        pm = page.get_pixmap(matrix=fitz.Matrix(W / page.rect.width, H / page.rect.height), alpha=False)
+        _ai_cache[n] = np.frombuffer(pm.samples, np.uint8).reshape(pm.h, pm.w, 3).copy()
+    return _ai_cache[n].copy()
 
 
 def sc(a, box):
@@ -71,11 +83,15 @@ def clean(a, empty_col):
 
 
 def quant(im):
-    return im.quantize(COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    """256 色以內就原樣保留（不併色）；超過才減色"""
+    if len(im.getcolors(256) or []) > 0:
+        return im.convert("RGB")
+    return im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
 
 
 def small(a):
-    return Image.fromarray(a).resize((W, H), Image.LANCZOS)
+    im = Image.fromarray(a)
+    return im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
 
 
 def bar_fill():
@@ -114,8 +130,9 @@ def even_bar_fill(w=776, h=29, n=12):
     """12/20：滿格圖重畫成 12 格等寬（12 題，答一題亮一格）（原本照設計稿補格，最後一格比較寬），尺寸剛好等於背景的槽"""
     a = np.zeros((h, w, 4), np.uint8)
     a[...] = (0, 245, 230, 255)
-    for k in range(1, n):
-        a[:, round(k * w / n)] = (0, 200, 196, 255)
+    for k in range(1, n):                                  # 12/22 客戶：格線加粗（1px → 5px）
+        c = round(k * w / n)
+        a[:, c - 2:c + 3] = (0, 150, 160, 255)
     Image.fromarray(a, "RGBA").save(os.path.join(OUT, "bar_fill_m.png"), optimize=True)
 
 
@@ -132,11 +149,25 @@ def eggroll_fx(a):
     zone[int(h * 0.36):int(h * 0.56), int(w * 0.70):] = True
     bg_brown = (np.abs(f - [155, 108, 16]).sum(axis=2) < 40)
     plate = (b > 200) & (g > 200)                             # 盤子的淡藍
-    bott = zone & ~bg_brown & ~plate
+    strip = (np.abs(f - [228, 175, 82]).sum(axis=2) < 40)     # 對話框外圍的黃色（12/21 AI 版會落在範圍裡）
+    bott = zone & ~bg_brown & ~plate & ~strip
     bott = ndimage.binary_opening(bott, iterations=3)
-    lab, n = ndimage.label(ndimage.binary_dilation(bott, iterations=30))   # 瓶身的亮邊和瓶身分開時也併成一塊
-    sizes = np.bincount(lab.ravel())[1:]
-    keep = np.argsort(sizes)[-2:] + 1                         # 最大兩塊＝兩瓶
+    big, _ = ndimage.label(ndimage.binary_dilation(bott, iterations=30))   # 瓶身的亮邊和瓶身分開時也併成一塊
+    sz = np.bincount(big.ravel())
+    sz[0] = 0
+    both = big == np.argmax(sz)
+    # 12/22：新 AI 檔兩瓶貼在一起 → 每個像素照顏色分成紅（番茄醬）或橘褐（醬油膏），
+    # 分不出來的（白邊等）跟最近的那一邊
+    rr = np.maximum(r, 1)
+    body = both & bott
+    red_px = body & ((g < rr * 0.3) & (np.abs(g - b) < 30) | (r > 200) & (np.abs(g - b) < 30) & (g < 180))
+    org_px = body & (g >= rr * 0.3) & (g <= rr * 0.8) & (b < g)
+    _, (iy, ix) = ndimage.distance_transform_edt(~(red_px | org_px), return_indices=True)
+    is_red = red_px[iy, ix]                                   # 每個點跟最近的「確定顏色」走（外圈也是）
+    lab = np.zeros((h, w), int)
+    lab[both & is_red] = 1
+    lab[both & ~is_red] = 2
+    keep = [1, 2]
     # 盤子中心：淡藍盤子遮罩的外框中心
     pm = plate.copy()
     pm[:int(h * 0.05)] = False
@@ -146,7 +177,7 @@ def eggroll_fx(a):
     filled = a.copy()
     bottles = {}
     for k in keep:
-        m = ndimage.binary_dilation(bott, iterations=2) & (lab == k)
+        m = ndimage.binary_dilation(bott, iterations=2) & (lab == k) & ~plate
         ys, xs = np.where(m)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         reg = a[y0:y1, x0:x1]

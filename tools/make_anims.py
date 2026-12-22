@@ -154,37 +154,33 @@ def smoke():
 
 def curry2():
     img = base("curry2")
-    f = img.astype(int)
-    r, g, b = f[..., 0], f[..., 1], f[..., 2]
     items = []
-    # 男生的咖哩：橘黃色（不含湯匙、手、盤子），擦掉換盤子的白，另存一層讓它翻動
-    zone = np.zeros(r.shape, bool)
-    zone[760:990, 680:1010] = True
-    curry = zone & (r > 180) & (g > 60) & (g < 225) & (b < 120)
-    curry = ndimage.binary_opening(curry, np.ones((3, 3)))
-    lay = cut(img, curry, "an_curry2_curry.png")
-    plate = np.array([255, 255, 255], np.uint8)
-    img[curry] = plate
-    items.append(dict(t="img", cls="an-toss", d=0, **lay))
-    # 女生眨眼：眼睛那一塊（黑、白、灰）蓋上皮膚色，下緣畫一條閉眼的線
-    ex0, ey0, ex1, ey1 = 214, 547, 372, 606
+    # 12/22 客戶：男生的咖哩不要動（拿掉翻面）
+    # 女生眨眼（12/21 新圖 11-2）：眉毛那排不動，眼睛（黑、白、灰）整塊蓋成臉上實際的膚色，
+    # 最下面一格畫成閉眼的線。膚色直接取這塊裡最多的顏色，才會跟臉平整接在一起
+    ex0, ey0, ex1, ey1 = 214, 555, 358, 606
     patch = img[ey0:ey1, ex0:ex1].copy()
-    skin = np.array([254, 217, 169], np.uint8)
     pf = patch.astype(int)
-    eye = (pf.max(axis=2) < 70) | (pf.min(axis=2) > 200) | ((np.abs(pf[..., 0] - pf[..., 2]) < 25) & (pf[..., 0] > 150))
+    eye = (pf.min(axis=2) > 200)                           # 眼白（含眉毛下緣那一條）
+    eye[9:] |= pf[9:].max(axis=2) < 70                     # 黑眼珠；最上面 9 列是眉毛，不動
+    cols, counts = np.unique(pf[~eye].reshape(-1, 3), axis=0, return_counts=True)
+    skin = cols[np.argmax(counts)].astype(np.uint8)
+    line = np.array([5, 4, 3], np.uint8)
     alpha = np.zeros(patch.shape[:2], np.uint8)
     alpha[eye] = 255
     patch[eye] = skin
-    ly = round(ey1 - ey0 - U * 0.9)
-    for x0e, x1e in ((0, 74), (98, ex1 - ex0)):          # 兩隻眼睛各一條線
-        cols = np.where(eye[:, x0e:x1e].any(axis=0))[0]
-        if len(cols):
-            a0, a1 = x0e + cols.min(), x0e + cols.max() + 1
-            patch[ly:ly + round(U * 0.8), a0:a1] = (20, 14, 10)
-            alpha[ly:ly + round(U * 0.8), a0:a1] = 255
+    rows = np.where(eye.any(axis=1))[0]
+    ly1 = rows.max() + 1
+    ly0 = ly1 - round(U)
+    lab, n = ndimage.label(eye)
+    for k in range(1, n + 1):                              # 每隻眼睛最下面一格畫線
+        ys, xs = np.where(lab == k)
+        if len(xs) < 50:
+            continue
+        patch[ly0:ly1, xs.min():xs.max() + 1] = line
+        alpha[ly0:ly1, xs.min():xs.max() + 1] = 255
     Image.fromarray(np.dstack([patch, alpha]), "RGBA").save(os.path.join(OUT, "an_curry2_blink.png"), optimize=True)
     items.append(dict(t="img", cls="an-blink", d=0, src="an_curry2_blink.png", **box_pct(ex0, ey0, ex1, ey1)))
-    save_base("curry2", img)
     return items
 
 
@@ -218,48 +214,68 @@ def taro():
             puff(280, 480, 140, n=3, dur=3.0, rise=1.6), puff(560, 480, 140, n=3, dur=3.3, rise=1.6)]
 
 
+def ai_without(n, box):
+    """把 AI 第 n 頁最上層、整組落在 box 裡的向量（角色）拿掉重畫。
+    回傳 (拿掉後的圖, 角色的範圍遮罩)，都是 1080×1920。角色後面原本被擋住的背景就會露出來"""
+    import fitz
+    fitz.TOOLS.set_aa_level(0)
+    page = fitz.open(hd.AI_SRC)[n - 1]
+    dr = page.get_drawings()
+    x0, y0, x1, y1 = box
+    inside = [x["rect"].x0 >= x0 and x["rect"].x1 <= x1 and x["rect"].y0 >= y0 and x["rect"].y1 <= y1 for x in dr]
+    start = len(dr)
+    while start > 0 and inside[start - 1]:               # 最後面連續一整段都在框裡＝角色
+        start -= 1
+    mat = fitz.Matrix(W / page.rect.width, H / page.rect.height)
+
+    def redraw(idx):
+        doc = fitz.open()
+        pg = doc.new_page(width=page.rect.width, height=page.rect.height)
+        sh = pg.new_shape()
+        for i in idx:
+            x = dr[i]
+            for it in x["items"]:
+                if it[0] == "l":
+                    sh.draw_line(it[1], it[2])
+                elif it[0] == "re":
+                    sh.draw_rect(it[1])
+                elif it[0] == "qu":
+                    sh.draw_quad(it[1])
+                elif it[0] == "c":
+                    sh.draw_bezier(it[1], it[2], it[3], it[4])
+            sh.finish(fill=x["fill"], color=None, even_odd=x["even_odd"], fill_opacity=x["fill_opacity"] or 1,
+                      closePath=x["closePath"])
+        sh.commit()
+        pm = pg.get_pixmap(matrix=mat, alpha=False)
+        return np.frombuffer(pm.samples, np.uint8).reshape(pm.h, pm.w, 3).copy()
+
+    full, bare = redraw(range(len(dr))), redraw(range(start))
+    return bare, np.abs(full.astype(int) - bare).sum(axis=2) > 0
+
+
 def nightmarket():
     img = base("nightmarket")
-    x0, y0, x1, y1 = 470, 505, 830, 1000
-    r = img[y0:y1, x0:x1].astype(int)
-    blk = ndimage.binary_dilation(r.max(2) < 12, np.ones((17, 17)))
-    ch = ndimage.binary_erosion(ndimage.binary_fill_holes(blk), np.ones((17, 17)))
-    lab, _ = ndimage.label(ch)
-    s = np.bincount(lab.ravel())
-    s[0] = 0
-    ch = lab == np.argmax(s)
-    M = np.zeros(img.shape[:2], bool)
-    M[y0:y1, x0:x1] = ch
+    # 12/22：主角直接從 AI 向量拿掉（之前用照透視補畫，右下的藍色小招牌被補掉了）
+    bare, M = ai_without(hd.SCENES["nightmarket"], (460, 495, 840, 1010))
     lay = cut(img, M, "an_nightmarket_walker.png")
-    # 主角後面的背景：沿著道路透視方向（消失點）把四周的顏色延伸進來，一格一格補
-    hole = ndimage.binary_dilation(M, np.ones((9, 9)))
-    near_black = np.zeros_like(hole)
-    near_black[y0 - 10:y1 + 10, x0 - 10:x1 + 10] = img[y0 - 10:y1 + 10, x0 - 10:x1 + 10].max(axis=2) < 70
-    hole |= ndimage.binary_dilation(M, np.ones((31, 31))) & near_black
-    VX, VY = 659, 672
-    out = img.copy()
-    for y, x in zip(*np.where(hole)):
-        cy, cx = (int(y / U) + .5) * U, (int(x / U) + .5) * U
-        dx, dy = cx - VX, cy - VY
-        L = np.hypot(dx, dy)
-        dx, dy = (dx / L, dy / L) if L > 20 else (0.0, 1.0)
-        px, py = cx, cy
-        for _ in range(400):
-            px += dx * 3
-            py += dy * 3
-            ix, iy = int(px), int(py)
-            if not (0 <= ix < W and 0 <= iy < H) or not hole[iy, ix]:
-                break
-        for _ in range(60):                              # 碰到殘留的黑色描邊就再往外找
-            sy, sx = min(max(int(py + dy * 7), 0), H - 1), min(max(int(px + dx * 7), 0), W - 1)
-            if img[sy, sx].max() >= 70:
-                break
-            px += dx * 3
-            py += dy * 3
-        out[y, x] = img[sy, sx]
-    img = out
+    img[M] = bare[M]
+    # 12/22 客戶：兩個紅燈籠跟蛋招牌一樣一亮一暗
+    f = img.astype(int)
+    red = (f[..., 0] > 190) & (f[..., 1] < 80) & (f[..., 2] < 80)
+    zone = np.zeros(red.shape, bool)
+    zone[380:620, 250:850] = True
+    lab, n = ndimage.label(ndimage.binary_closing(red & zone, np.ones((15, 15))))
+    sizes = np.bincount(lab.ravel())
+    sizes[0] = 0
+    lanterns = []
+    for k in np.argsort(sizes)[::-1][:2]:
+        if sizes[k] < 800:
+            continue
+        lan = ndimage.binary_fill_holes(lab == k) & (red | ((f[..., 0] > 200) & (f[..., 1] > 100) & (f[..., 2] < 60)))
+        lan = ndimage.binary_fill_holes(lan)               # 紅色燈身＋中間的橘色條
+        lanterns.append(dict(t="img", cls="an-glow", d=0, **cut(img, lan, "an_nightmarket_lantern%d.png" % len(lanterns))))
     stars = sky_stars(img, 90, 420)
-    items = [dict(t="img", cls="an-walk", d=0, **lay)] + twinkle_groups(img, stars, "an_nightmarket_star")
+    items = lanterns + [dict(t="img", cls="an-walk", d=0, **lay)] + twinkle_groups(img, stars, "an_nightmarket_star")
     img = erase(img, ndimage.binary_dilation(stars, iterations=2))
     save_base("nightmarket", img)
     return items
@@ -400,7 +416,6 @@ def desert():
 def main():
     make_common()
     anim = {
-        "desert": desert(),
         "market": market(),
         "smoke": smoke(),
         "curry2": curry2(),
