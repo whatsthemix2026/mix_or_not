@@ -583,6 +583,8 @@
     const C = T.character;
     stage.className = "stage bg-result";
     const tags = (C ? C.traits : T.keywords).map(k => "#" + k);
+    // 12/23 客戶只要求這三隻（層次守護者、融合創造者、共感協調者）照新規則斷句，另外兩隻維持原樣
+    const words = ["G", "F", "H"].includes(res.type) ? wordsSmart : wordsPlain;
 
     view.innerHTML = `
       <section class="rs" aria-labelledby="rs-type-name">
@@ -711,7 +713,14 @@
   const P_CLOSE = /^[，。、；：！？」』）〉》…—,.!?;:)]+$/, P_OPEN = /^[「『（〈《(]+$/, P_END = /[。！？]」?$|」$/;
   const GLUE2 = new Set(["的", "或", "與", "和", "及"]);
   const GLUE_NEXT = new Set(["而", "某", "不", "是", "很", "更", "和"]);           // 黏住後面的詞：而不可預測、某個人、不代表、是對的
-  function words(text) {
+  function wordsPlain(text) {                      // 原本的斷句：兩個字以上的詞不拆開
+    if (!segmenter) return esc(text);
+    let out = "";
+    for (const { segment, isWordLike } of segmenter.segment(text))
+      out += isWordLike && [...segment].length > 1 ? `<span class="nb">${esc(segment)}</span>` : esc(segment);
+    return out;
+  }
+  function wordsSmart(text) {
     if (!segmenter) return esc(text);
     const tk = [...segmenter.segment(text)].map(x => x.segment);
     const len = x => [...x].length;
