@@ -668,3 +668,17 @@ body.no-anim .vn-rise { animation: none; }
 /* 捲軸窄一點（模板約 3.7%） */
 .rs-sbar { width: 4.4cqw; }
 .rs-sb-btn { height: 4.4cqw; }
+
+/* 12/22 分頁上的字要出現 */
+.rs-tab { width: 22cqw; height: 3.9cqw; font-size: 2.5cqw; color: #fff; font-family: var(--f-pixel); line-height: 1; }
+.rs-tab.is-on { height: 5cqw; color: var(--ink2); }
+.rs-tabs { top: -4.4cqw; height: 5cqw; }
+/* 12/22 進度條更明顯 */
+.vn-bar .bar-now, .vn-bar .bar-just { position: absolute; top: 0; bottom: 0; display: block; }
+.vn-bar .bar-now { background: #fff; box-shadow: 0 0 0 .35cqw #fff; animation: bar-now 1s steps(1) infinite; }
+@keyframes bar-now { 0% { opacity: .85; } 50% { opacity: .2; } }
+.vn-bar .bar-just { background: #fff; animation: bar-just .9s steps(4) forwards; }
+@keyframes bar-just { to { opacity: 0; } }
+.vn-bar .bar-n { position: absolute; right: 1.2cqw; top: 50%; transform: translateY(-50%); font-family: var(--f-pixel);
+  font-size: 2.4cqw; line-height: 1; color: #fff; text-shadow: .25cqw .25cqw 0 #00283f; white-space: nowrap; }
+body.no-anim .vn-bar .bar-now, .no-anim .vn-bar .bar-now { animation: none; opacity: .6; }

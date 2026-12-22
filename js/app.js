@@ -290,6 +290,16 @@
     return M && M.scenes.includes(bg) ? Object.assign({}, G, M, { mobile: true }) : G;
   }
 
+  // 12/22 客戶：進度條到哪裡要更明顯 → 目前這格閃爍、剛填滿的那格亮一下、右邊顯示 n/12
+  function barMarks() {
+    const n = answeredCount(), N = QUESTION_IDS.length, w = 100 / N;
+    const prev = state.lastBar == null ? n : state.lastBar;
+    state.lastBar = n;
+    return (n < N ? `<b class="bar-now" style="left:${(n * w).toFixed(3)}%;width:${w.toFixed(3)}%"></b>` : "") +
+      (n > prev ? `<b class="bar-just" style="left:${((n - 1) * w).toFixed(3)}%;width:${w.toFixed(3)}%"></b>` : "") +
+      `<span class="bar-n">${n}/${N}</span>`;
+  }
+
   function vnFrame(bgName, inner) {
     const G = sceneGeo(bgName);
     const rise = G.mobile && G.rise[bgName];
@@ -305,7 +315,7 @@
         ${animHtml(bgName)}
         ${G.mobile ? "" : `<div class="vn-dither" style="${geoStyle(G.box)};--tint:${((G.fx || {})[bgName] || {}).tint || "#c9d3dd"}"></div>`}
         <div class="vn-bar" style="${geoStyle(G.bar)}" role="progressbar" aria-label="作答進度"
-             aria-valuenow="${answeredCount()}" aria-valuemax="${QUESTION_IDS.length}"><i style="clip-path:inset(0 ${(100 - progress).toFixed(2)}% 0 0)"></i></div>
+             aria-valuenow="${answeredCount()}" aria-valuemax="${QUESTION_IDS.length}"><i style="clip-path:inset(0 ${(100 - progress).toFixed(2)}% 0 0)"></i>${barMarks()}</div>
         <button type="button" class="vn-hot vn-back" style="${geoStyle(G.back)}" aria-label="上一頁" ${hasPrevPage() ? "" : "disabled"}></button>
         <button type="button" class="vn-hot vn-music${Sound.enabled ? "" : " is-off"}" style="${geoStyle(G.music)}"
                 aria-label="聲音開關" aria-pressed="${Sound.enabled}"></button>
