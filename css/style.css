@@ -682,3 +682,8 @@ body.no-anim .vn-rise { animation: none; }
 .vn-bar .bar-n { position: absolute; right: 1.2cqw; top: 50%; transform: translateY(-50%); font-family: var(--f-pixel);
   font-size: 2.4cqw; line-height: 1; color: #fff; text-shadow: .25cqw .25cqw 0 #00283f; white-space: nowrap; }
 body.no-anim .vn-bar .bar-now, .no-anim .vn-bar .bar-now { animation: none; opacity: .6; }
+
+/* 12/22 客戶：不要閃、不要數字，目前這格淺色就好 */
+.vn-bar .bar-now, body.no-anim .vn-bar .bar-now { animation: none; opacity: .35; box-shadow: none; }
+.vn-bar .bar-just { display: none; }
+.vn-bar .bar-n { display: none; }

@@ -296,8 +296,7 @@
     const prev = state.lastBar == null ? n : state.lastBar;
     state.lastBar = n;
     return (n < N ? `<b class="bar-now" style="left:${(n * w).toFixed(3)}%;width:${w.toFixed(3)}%"></b>` : "") +
-      (n > prev ? `<b class="bar-just" style="left:${((n - 1) * w).toFixed(3)}%;width:${w.toFixed(3)}%"></b>` : "") +
-      `<span class="bar-n">${n}/${N}</span>`;
+      (n > prev ? `<b class="bar-just" style="left:${((n - 1) * w).toFixed(3)}%;width:${w.toFixed(3)}%"></b>` : "");
   }
 
   function vnFrame(bgName, inner) {
