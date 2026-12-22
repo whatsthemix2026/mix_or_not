@@ -14,15 +14,24 @@
   --track: #E3EDF5;
   --page: #0D1B2A;
   /* 全站統一用俐方體11號（像素字）；缺字（▶◀、表情符號）由系統字型補 */
-  --f-pixel: "Cubic 11", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --f-pixel: "Cubic 11", "Cubic 11 Full", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --f-body: var(--f-pixel);
   --f-plain: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;   /* 一般字體：結果頁長內文 */
   --px: 3px;            /* 像素框粗細 */
 }
+/* 先載瘦身版（只含網站用到的字，tools/make_font_subset.py 產生）；沒收錄的字瀏覽器會自動改用完整字型 */
 @font-face {
   font-family: "Cubic 11";
+  src: url("../assets/fonts/Cubic_11_sub.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cubic 11 Full";
   src: url("../assets/fonts/Cubic_11.woff2") format("woff2"), url("../assets/fonts/Cubic_11.woff") format("woff");
   font-display: swap;
+  /* FULL-RANGE-START */
+  unicode-range: U+0, U+1D, U+20-7E, U+A0-FF, U+143-144, U+14C-153, U+1D1-1D2, U+2C6-2C7, U+2C9-2CB, U+2D9, U+300, U+302, U+304, U+306, U+30B-30D, U+358, U+391-3A1, U+3A3-3A9, U+3B1-3C1, U+3C3-3C9, U+401, U+410-44F, U+451, U+1D3A, U+1E3E-1E3F, U+2000-2010, U+2013-2016, U+2018-2019, U+201C-201D, U+2020-2022, U+2025-2026, U+2030, U+2032-2033, U+203B, U+203E, U+2070, U+2074-207A, U+207F-2089, U+20AC, U+2102-2103, U+2115-2116, U+211A, U+211D, U+2121, U+2124, U+212B, U+2160-2169, U+2190-2193, U+21D2, U+21D4, U+2200, U+2202-2203, U+2205, U+2207-2208, U+220B, U+2211-2213, U+221A, U+221D-2220, U+2225, U+2227-222C, U+222E, U+2234-2235, U+223D, U+2252, U+2260-2261, U+2266-2267, U+226A-226B, U+2282-2283, U+2286-2287, U+22A5, U+22BF, U+22EF, U+2312, U+2460-2473, U+2500-2503, U+250C, U+250F-2510, U+2513-2514, U+2517-2518, U+251B-251D, U+2520, U+2523-2525, U+2528, U+252B-252C, U+252F-2530, U+2533-2534, U+2537-2538, U+253B-253C, U+253F, U+2542, U+254B, U+25A0-25A1, U+25B2-25B3, U+25BC-25BD, U+25C6-25C7, U+25CB, U+25CE-25CF, U+25EF, U+2605-2606, U+2640, U+2642, U+266A, U+266D, U+266F, U+3000-3003, U+3005-3017, U+301C-301D, U+301F, U+3041-3094, U+309B-309E, U+30A1-30F6, U+30FB-30FE, U+3105-3129, U+3231-3232, U+3239, U+32A4-32A8, U+32FF, U+3303, U+330D, U+3314, U+3318, U+3322-3323, U+3326-3327, U+332B, U+3336, U+333B, U+3349-334A, U+334D, U+3351, U+3357, U+337B-337E, U+338E-338F, U+339C-339E, U+33A1, U+33C4, U+33CD, U+3401, U+3451, U+34E4-34FE, U+3577-35FE, U+3737, U+3960, U+39D2-3A6E, U+3B39-3B4E, U+3DEB, U+3E74, U+4034-406A, U+4180, U+4308, U+45C1, U+463C, U+4837, U+4951, U+4AB4-4ACC, U+4BCB, U+4C7D-4C9F, U+4D09, U+4E00-9FA0, U+9FEB-9FEC, U+F000, U+FE10-FE57, U+FF01-FF9F, U+FFE0-FFE5, U+2028E, U+20546-20547, U+20779, U+20895, U+20C41, U+20E9D-20EA2, U+20EF9, U+2107B, U+210C1, U+217D3-2180D, U+224DC, U+22AB1, U+22B43, U+22BCA, U+22C4B-22C55, U+22D4C, U+23074, U+23350, U+241AA, U+244D3, U+24DEA, U+2512B, U+25349, U+25C14, U+25D0A, U+267CC, U+269FA, U+27285, U+277F0, U+280F0, U+2815D, U+282E2, U+28468, U+28595, U+289C0, U+28A0F, U+28B46-28B4E, U+28CCA-28CD2, U+28D99, U+2945D, U+296A8, U+29D5A-29D98, U+2A736, U+2B77A;
+  /* FULL-RANGE-END */
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -67,7 +76,7 @@ button { font: inherit; color: inherit; }
   /* 封面：9:16 的封面完整顯示在中間（.cover-art），兩側用同一張背景放大模糊調暗墊底 */
   .stage.bg-cover { background-image: none; }
   .stage.bg-cover::before { content: ""; position: absolute; z-index: 0; pointer-events: none;
-    inset: -24px; background: url("../assets/cover/bg.png") center / cover; filter: blur(12px) brightness(0.8); }
+    inset: -24px; background: var(--cover-bg, url("../assets/cover/bg.png")) center / cover; filter: blur(12px) brightness(0.8); }
   .stage.bg-cover .view { z-index: 1; }
   /* 視覺小說頁：同樣把當頁場景放大模糊墊在兩側 */
   .stage.bg-vn::before { content: ""; position: absolute; z-index: 0; pointer-events: none;
@@ -105,7 +114,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* 場景背景（無美術的先用色塊暫代） */
-.bg-cover    { background-image: url("../assets/cover/bg.png"); }
+.bg-cover    { background-image: var(--cover-bg, url("../assets/cover/bg.png")); }
 .bg-sky      { background-image: linear-gradient(180deg, var(--sky) 0 30%, var(--sky-2) 30% 62%, var(--grass) 62% 78%, var(--grass-2) 78%); }
 .bg-breakfast{ background-image: linear-gradient(180deg, #FFD36E 0 55%, #E9A23B 55% 60%, #F5E6C8 60%); }
 .bg-curry    { background-image: linear-gradient(180deg, #FFB347 0 55%, #C9711B 55% 60%, #F8E1BE 60%); }

@@ -6,6 +6,9 @@
   const ASSET_V = document.currentScript ? new URL(document.currentScript.src).searchParams.get("v") : "";
   const asset = p => (ASSET_V && !/^(data:|blob:|https?:)/.test(p) ? `${p}${p.includes("?") ? "&" : "?"}v=${ASSET_V}` : p);
 
+  // 封面背景：CSS 也用同一個（帶版本號的）網址，才不會同一張圖下載兩次
+  document.documentElement.style.setProperty("--cover-bg", `url("${new URL(asset("assets/cover/bg.png"), location.href).href}")`);
+
   const $ = sel => document.querySelector(sel);
   const stage = $("#stage");
   const view = $("#view");
@@ -130,6 +133,10 @@
     ({ cover: renderCover, dialog: renderDialog, scene: renderScene, q: renderQuestion, result: renderResult,
        vn: renderVN, trans: renderTrans, hatch: renderHatch })[s.t](s);
     preloadNext();
+    if (!warmAssets.done) {                           // 等目前畫面的圖都載完再開始，不跟封面搶頻寬
+      const start = () => window.requestIdleCallback ? requestIdleCallback(warmAssets, { timeout: 1500 }) : setTimeout(warmAssets, 200);
+      if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });
+    }
     const focusEl = view.querySelector("[data-autofocus]");
     if (focusEl) focusEl.focus({ preventScroll: true });
   }
@@ -183,6 +190,31 @@
   // ---------- 視覺小說頁（客戶新版：9:16 場景、上方進度條、下方對話框） ----------
   const SCENE_DIR = "assets/scenes/";
   const geoStyle = g => `left:${g.x}%;top:${g.y}%;width:${g.w}%;height:${g.h}%`;
+
+  // 停在封面／讀對話時，在背景依劇情順序把所有圖先下載並解碼，換頁時就不用再等
+  const warmed = [];
+  function warmAssets() {
+    if (warmAssets.done) return; warmAssets.done = true;
+    const list = [], add = u => { if (u && !list.includes(u)) list.push(u); };
+    const files = o => (JSON.stringify(o || {}).match(/[\w\-]+\.(?:png|gif)(?=")/g) || []);
+    SCRIPT.forEach(s => {
+      if (!s.bg) return;
+      const G = sceneGeo(s.bg);
+      add(asset(SCENE_DIR + s.bg + ".png"));
+      if (G.actors && G.actors[s.bg]) add(asset(SCENE_DIR + "actor_" + s.bg + ".png"));
+      [(G.fx || {})[s.bg], (G.rise || {})[s.bg], (window.SCENE_ANIM || {})[s.bg]].forEach(o => files(o).forEach(f => add(asset(SCENE_DIR + f))));
+    });
+    ["egg.png", "fx_puff.png", "fx_bubble.png"].forEach(f => add(asset(SCENE_DIR + f)));
+    ["bar_fill_m.png", "bar_fill.png", "dither.png", "trans_day.png", "trans_night.png"].forEach(f => add(SCENE_DIR + f));  // CSS 用的（沒有 ?v）
+    Object.values(TYPES).forEach(T => { const C = T.character; if (C) { add(asset(C.img)); if (C.still) add(asset(C.still)); } });
+    let i = 0;
+    const next = () => {
+      if (i >= list.length) return;
+      const im = new Image(); im.src = list[i++]; warmed.push(im);
+      (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(next);
+    };
+    for (let k = 0; k < 4; k++) next();                // 同時 4 個
+  }
 
   function preloadNext() {
     const n = SCRIPT[state.step + 1];
@@ -781,7 +813,7 @@
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
     try { await document.fonts.load('40px "Cubic 11"'); await document.fonts.ready; } catch (e) {}
-    const font = size => `${size}px "Cubic 11","PingFang TC","Microsoft JhengHei",sans-serif`;
+    const font = size => `${size}px "Cubic 11","Cubic 11 Full","PingFang TC","Microsoft JhengHei",sans-serif`;
     const BLUE = "#2D81B3", PEACH = "#F9AD7C", PEACH_TXT = "#F39A62";
     // 淡藍格子底
     g.fillStyle = "#C4E9F9"; g.fillRect(0, 0, W, H);
