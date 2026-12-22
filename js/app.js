@@ -701,12 +701,62 @@
   // 12/19 客戶：結果頁斷句。用瀏覽器的中文斷詞把每個詞包起來不讓它斷在中間（「柔／軟」「判／斷」），
   // 瀏覽器不支援就照原本的方式
   const segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter("zh-Hant", { granularity: "word" }) : null;
+  // 12/23 客戶：結果頁內文斷句。哪些字之間「不准換行」：
+  // 1. 標點前不換行、開頭引號後不換行
+  // 2. 「……」引號裡 14 字以內整句一起換行（例如「如果換一個方法呢？」）
+  // 3. 7 字以內的短子句（兩個標點之間）不拆開（例如「不只是適應世界，」）
+  // 4. 一句話開頭至少 3 個字黏在一起，不會只剩「你」掛在行尾
+  // 5. 「的、或、與、和、及」黏住前後的詞（自己的痕跡、做法或可能性）；「而、某、不、是、很、更」黏住後面的詞
+  // 黏成一組超過 16 字時，退回只在詞與詞之間換行，避免一整組塞不進一行
+  const P_CLOSE = /^[，。、；：！？」』）〉》…—,.!?;:)]+$/, P_OPEN = /^[「『（〈《(]+$/, P_END = /[。！？]」?$|」$/;
+  const GLUE2 = new Set(["的", "或", "與", "和", "及"]);
+  const GLUE_NEXT = new Set(["而", "某", "不", "是", "很", "更", "和"]);           // 黏住後面的詞：而不可預測、某個人、不代表、是對的
   function words(text) {
     if (!segmenter) return esc(text);
-    let out = "";
-    for (const { segment, isWordLike } of segmenter.segment(text)) {
-      out += isWordLike && [...segment].length > 1 ? `<span class="nb">${esc(segment)}</span>` : esc(segment);
+    const tk = [...segmenter.segment(text)].map(x => x.segment);
+    const len = x => [...x].length;
+    const n = tk.length, keep = new Array(n).fill(false);    // keep[i]：第 i 個和第 i+1 個之間不換行
+    // 2. 引號
+    for (let i = 0; i < n; i++) if (/^[「『]/.test(tk[i])) {
+      let j = i, L = 0;
+      for (; j < n; j++) { L += len(tk[j]); if (/[」』]/.test(tk[j]) && j > i) break; }
+      if (j < n && L <= 14) for (let k = i; k < j; k++) keep[k] = true;
     }
+    // 3. 短子句
+    let st = 0;
+    for (let i = 0; i <= n; i++) if (i === n || P_CLOSE.test(tk[i])) {
+      const L = tk.slice(st, i).reduce((a, x) => a + len(x), 0);
+      if (L > 0 && L <= 7) for (let k = st; k < i - 1; k++) keep[k] = true;
+      st = i + 1;
+    }
+    // 4. 句首
+    let start = true, acc = 0;
+    for (let i = 0; i < n; i++) {
+      if (P_CLOSE.test(tk[i]) || P_OPEN.test(tk[i])) { if (P_END.test(tk[i])) { start = true; acc = 0; } continue; }
+      if (start) { acc += len(tk[i]); if (acc < 3 && i < n - 1) keep[i] = true; else start = false; }
+    }
+    for (let i = 0; i < n - 1; i++) {
+      if (P_CLOSE.test(tk[i + 1]) || P_OPEN.test(tk[i])) keep[i] = true;              // 1
+      const pu = x => P_CLOSE.test(x) || P_OPEN.test(x);
+      if (!pu(tk[i]) && !pu(tk[i + 1]) && (GLUE2.has(tk[i]) || GLUE2.has(tk[i + 1]))) keep[i] = true;  // 5（不跨標點）
+      if (GLUE_NEXT.has(tk[i]) && !pu(tk[i + 1])) keep[i] = true;
+    }
+    // 組成一組一組；太長的組退回在詞之間可換行
+    const groups = []; let g = [];
+    for (let i = 0; i < n; i++) { g.push(i); if (!keep[i] || i === n - 1) { groups.push(g); g = []; } }
+    let out = "";
+    groups.forEach(gr => {
+      const str = gr.map(i => tk[i]).join("");
+      if (len(str) <= 16) { out += len(str) > 1 ? `<span class="nb">${esc(str)}</span>` : esc(str); return; }
+      let piece = "";
+      gr.forEach((i, k) => {
+        piece += tk[i];
+        const next = gr[k + 1];
+        if (next === undefined || !(P_CLOSE.test(tk[next]) || P_OPEN.test(tk[i]))) {
+          out += len(piece) > 1 ? `<span class="nb">${esc(piece)}</span>` : esc(piece); piece = "";
+        }
+      });
+    });
     return out;
   }
 
