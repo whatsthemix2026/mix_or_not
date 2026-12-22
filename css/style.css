@@ -643,3 +643,28 @@ body.no-anim .vn-rise { animation: none; }
 .stage.bg-trans.is-night .trans-card p { color: #9192CA; }
 .stage.bg-trans.is-night .trans-dots i { background: #9192CA; }
 .stage.bg-trans.is-night .scene-skip { color: #B7B8E6; }
+
+/* ---------- 12/22 結果頁照 12/21 AI 模板（第 21、22 頁）---------- */
+/* 像素圓角：四個角各缺一格 */
+.rs { --nb: 1.2cqw; }
+.rs-card, .rs-win, .rs-tab, .rs-btn, .rs-sb-btn, .rs-sb-track {
+  clip-path: polygon(var(--nb) 0, calc(100% - var(--nb)) 0, calc(100% - var(--nb)) var(--nb), 100% var(--nb),
+    100% calc(100% - var(--nb)), calc(100% - var(--nb)) calc(100% - var(--nb)), calc(100% - var(--nb)) 100%,
+    var(--nb) 100%, var(--nb) calc(100% - var(--nb)), 0 calc(100% - var(--nb)), 0 var(--nb), var(--nb) var(--nb)); }
+.rs-tab { clip-path: polygon(var(--nb) 0, calc(100% - var(--nb)) 0, calc(100% - var(--nb)) var(--nb), 100% var(--nb),
+    100% 100%, 0 100%, 0 var(--nb), var(--nb) var(--nb)); }
+.rs-btn, .rs-sb-btn, .rs-sb-track { clip-path: none; }
+.rs-quote { left: 22%; right: 22%; padding: 1.2cqw 1cqw; font-size: 2.75cqw; line-height: 1.45; white-space: nowrap; }
+.rs-inner .rs-type { margin: 0; }
+/* 分頁：跟模板一樣不放字（字留給報讀軟體） */
+.rs-tab { width: 21cqw; height: 2.8cqw; font-size: 0; color: transparent; }
+.rs-tab.is-on { height: 4.6cqw; }
+.rs-tabs { left: 0; top: -3.9cqw; height: 4.6cqw; z-index: 2; }
+/* 內文：模板的字小一點、行距密一點，三段在一頁裡看得比較完整 */
+.rs-inner { padding: 3cqw 4.4cqw 3.6cqw; }
+.rs-inner h3 { font-size: 3.9cqw; margin: 0 0 .4cqw; }
+.rs-inner > div > p, .rs-inner > p, .rs-page > p { font-family: var(--f-plain); font-size: 3.45cqw; line-height: 1.42; letter-spacing: 0; margin: 0 0 4cqw; }
+.rs-title { margin-bottom: 3.4cqw; padding-bottom: 2.8cqw; }
+/* 捲軸窄一點（模板約 3.7%） */
+.rs-sbar { width: 4.4cqw; }
+.rs-sb-btn { height: 4.4cqw; }

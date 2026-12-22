@@ -549,7 +549,7 @@
     view.innerHTML = `
       <section class="rs" aria-labelledby="rs-type-name">
         <div class="rs-top">
-          ${C ? `<p class="rs-quote">${esc(C.quote)}</p>` : ""}
+          ${C ? `<p class="rs-quote">${esc(C.quote).replace(/，(?=.)/g, "，<br>")}</p>` : ""}
           <div class="rs-figure">
             ${C ? `<img src="${esc(asset(stillOnly() ? (C.still || C.img) : C.img))}" alt="${esc(C.name)}（${esc(C.pair)}）">` : ""}
           </div>
@@ -563,11 +563,11 @@
           </div>
         </div>
         <div class="rs-body">
-          <div class="rs-card">
             <div class="rs-tabs" role="tablist" aria-label="結果分頁">
               <button type="button" class="rs-tab is-on" role="tab" id="rs-t1" aria-controls="rs-p1" aria-selected="true">你的人格</button>
               <button type="button" class="rs-tab" role="tab" id="rs-t2" aria-controls="rs-p2" aria-selected="false" tabindex="-1">大家的選擇</button>
             </div>
+          <div class="rs-card">
             <div class="rs-scroll" tabindex="0" aria-label="人格介紹">
               <div class="rs-inner">
                <div class="rs-page" id="rs-p1" role="tabpanel" aria-labelledby="rs-t1">
@@ -586,6 +586,10 @@
                 </button>
                </div>
                <div class="rs-page" id="rs-p2" role="tabpanel" aria-labelledby="rs-t2" hidden>
+                <div class="rs-title" aria-hidden="true">
+                  <p class="rs-type">${esc(T.name)}</p>
+                  <p class="rs-tags">${esc(tags.join(" "))}</p>
+                </div>
                 <h3>大家的選擇</h3>
                 <div id="stats" class="stats"><p class="muted">統計載入中…</p></div>
                 <h3 id="fb-title">意見箱</h3>
@@ -827,9 +831,10 @@
     // 台詞框（右上，尾巴朝下指向角色）
     if (C) {
       g.font = font(40);
-      const lines = wrapText(g, C.quote, 880);
+      // 12/22：跟模板一樣在逗號後換行
+      const lines = C.quote.split(/(?<=，)(?=.)/).flatMap(part => wrapText(g, part, 880));
       const bw = Math.max(...lines.map(l => g.measureText(l).width)) + 80, bh = lines.length * 58 + 44;
-      const bx = W - 36 - bw, by = 84;
+      const bx = W - 36 - bw, by = Math.max(30, 84 - (lines.length - 2) * 58);   // 三行時往上移，不壓到視窗
       g.fillStyle = PEACH; g.fillRect(bx - 8, by - 8, bw + 16, bh + 16);
       g.fillStyle = "#fff"; g.fillRect(bx, by, bw, bh);
       g.fillStyle = PEACH; g.beginPath(); g.moveTo(bx + bw * 0.72, by + bh + 8); g.lineTo(bx + bw * 0.72 + 4, by + bh + 46); g.lineTo(bx + bw * 0.72 + 38, by + bh + 8); g.fill();
