@@ -842,6 +842,7 @@
     // 後面的視窗、前面的大視窗（裝角色）
     win(78, 286, 682, 448, 56);
     win(174, 414, 870, 868, 56);
+    const RIGHT = 174 + 870;                           // 右邊的東西（台詞框、人格名稱、標籤）都對齊大視窗右緣
     // 大視窗右邊的捲軸
     const sx = 990, sy = 486, sh = 780;
     const btn = (y, up) => {
@@ -873,7 +874,7 @@
       // 12/22：跟模板一樣在逗號後換行
       const lines = C.quote.split(/(?<=，)(?=.)/).flatMap(part => wrapText(g, part, 880));
       const bw = Math.max(...lines.map(l => g.measureText(l).width)) + 80, bh = lines.length * 58 + 44;
-      const bx = W - 36 - bw, by = Math.max(30, 84 - (lines.length - 2) * 58);   // 三行時往上移，不壓到視窗
+      const bx = RIGHT - 8 - bw, by = Math.max(30, 84 - (lines.length - 2) * 58);   // 外框右緣對齊大視窗右緣   // 三行時往上移，不壓到視窗
       g.fillStyle = PEACH; g.fillRect(bx - 8, by - 8, bw + 16, bh + 16);
       g.fillStyle = "#fff"; g.fillRect(bx, by, bw, bh);
       g.fillStyle = PEACH; g.beginPath(); g.moveTo(bx + bw * 0.72, by + bh + 8); g.lineTo(bx + bw * 0.72 + 4, by + bh + 46); g.lineTo(bx + bw * 0.72 + 38, by + bh + 8); g.fill();
@@ -889,9 +890,11 @@
     // 右下人格名稱、標籤
     g.textAlign = "right"; g.fillStyle = BLUE;
     let ts = 128;                                      // 人格名稱不能壓到左邊的名字小視窗
-    for (; ts > 70; ts -= 4) { g.font = font(ts); if (g.measureText(T.name).width <= W - 34 - 446) break; }
-    g.fillText(T.name, W - 34, 1418);
-    g.font = font(42); g.fillText((C ? C.traits : T.keywords).map(k => "#" + k).join(" "), W - 34, 1500);
+    for (; ts > 70; ts -= 4) { g.font = font(ts); if (g.measureText(T.name).width <= RIGHT - 446) break; }
+    // 用字實際的筆畫右緣對齊大視窗右緣（字型右側有留白，直接用 textAlign right 會凸出或內縮）
+    const rText = (t, y) => { const m = g.measureText(t); g.fillText(t, RIGHT + 1 - m.actualBoundingBoxRight, y); };
+    rText(T.name, 1418);
+    g.font = font(42); rText((C ? C.traits : T.keywords).map(k => "#" + k).join(" "), 1500);
     g.textAlign = "left"; g.font = font(30); g.fillStyle = "#6FA7C9"; g.fillText("MIX OR NOT???  怎麼拌！？", 40, 1556);
 
     const url = cv.toDataURL("image/png");
