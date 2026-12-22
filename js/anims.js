@@ -50,10 +50,10 @@ window.SCENE_ANIM = {
    "cls": "an-blink",
    "d": 0,
    "src": "an_curry2_blink.png",
-   "x": 19.815,
-   "y": 28.906,
-   "w": 13.333,
-   "h": 2.656
+   "x": 18.519,
+   "y": 28.125,
+   "w": 15.556,
+   "h": 4.062
   }
  ],
  "hotpot": [

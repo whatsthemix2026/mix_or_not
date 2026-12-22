@@ -156,31 +156,33 @@ def curry2():
     img = base("curry2")
     items = []
     # 12/22 客戶：男生的咖哩不要動（拿掉翻面）
-    # 女生眨眼（12/21 新圖 11-2）：眉毛那排不動，眼睛（黑、白、灰）整塊蓋成臉上實際的膚色，
-    # 最下面一格畫成閉眼的線。膚色直接取這塊裡最多的顏色，才會跟臉平整接在一起
-    ex0, ey0, ex1, ey1 = 214, 555, 358, 606
-    patch = img[ey0:ey1, ex0:ex1].copy()
-    pf = patch.astype(int)
-    eye = (pf.min(axis=2) > 200)                           # 眼白（含眉毛下緣那一條）
-    eye[9:] |= pf[9:].max(axis=2) < 70                     # 黑眼珠；最上面 9 列是眉毛，不動
-    cols, counts = np.unique(pf[~eye].reshape(-1, 3), axis=0, return_counts=True)
-    skin = cols[np.argmax(counts)].astype(np.uint8)
-    line = np.array([5, 4, 3], np.uint8)
-    alpha = np.zeros(patch.shape[:2], np.uint8)
-    alpha[eye] = 255
-    patch[eye] = skin
-    rows = np.where(eye.any(axis=1))[0]
-    ly1 = rows.max() + 1
-    ly0 = ly1 - round(U)
+    # 女生眨眼（12/21 新圖 11-2）：眉毛下緣到眼睛下緣這一帶，除了膚色和腮紅以外全部蓋成膚色，
+    # 最下面一格畫閉眼的線。圖層做成整塊不透明、比眼睛大一圈（邊緣跟背景一模一樣），
+    # 疊上去時才不會因為縮放差半格露出細線
+    fx0, fy0, fx1, fy1 = 200, 540, 368, 618               # 圖層範圍
+    ex0, ey0, ex1, ey1 = 214, 562, 356, 604               # 要蓋掉的眼睛帶
+    patch = img[fy0:fy1, fx0:fx1].copy()
+    reg = patch[ey0 - fy0:ey1 - fy0, ex0 - fx0:ex1 - fx0]
+    rf = reg.astype(int)
+    cols, counts = np.unique(rf.reshape(-1, 3), axis=0, return_counts=True)
+    skin = cols[np.argmax(counts)]
+    blush = (rf[..., 0] > 200) & (rf[..., 1] < 175) & (rf[..., 1] > 110)
+    keep = (np.abs(rf - skin).sum(axis=2) < 10) | blush
+    dark_or_white = (rf.max(axis=2) < 70) | (rf.min(axis=2) > 200)
+    eye = dark_or_white & ~keep
     lab, n = ndimage.label(eye)
-    for k in range(1, n + 1):                              # 每隻眼睛最下面一格畫線
+    spans = []
+    for k in range(1, n + 1):
         ys, xs = np.where(lab == k)
-        if len(xs) < 50:
-            continue
-        patch[ly0:ly1, xs.min():xs.max() + 1] = line
-        alpha[ly0:ly1, xs.min():xs.max() + 1] = 255
-    Image.fromarray(np.dstack([patch, alpha]), "RGBA").save(os.path.join(OUT, "an_curry2_blink.png"), optimize=True)
-    items.append(dict(t="img", cls="an-blink", d=0, src="an_curry2_blink.png", **box_pct(ex0, ey0, ex1, ey1)))
+        if len(xs) >= 50:
+            spans.append((xs.min(), xs.max() + 1))
+    reg[eye] = skin
+    ly1 = reg.shape[0]
+    ly0 = ly1 - round(U)
+    for a0, a1 in spans:
+        reg[ly0:ly1, a0:a1] = (5, 4, 3)
+    Image.fromarray(patch).save(os.path.join(OUT, "an_curry2_blink.png"), optimize=True)
+    items.append(dict(t="img", cls="an-blink", d=0, src="an_curry2_blink.png", **box_pct(fx0, fy0, fx1, fy1)))
     return items
 
 

@@ -747,9 +747,10 @@
       return;
     }
     const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
-    const typeShare = pct(st.types[type] || 0, st.total);
+    const types = st.types || {}, questions = st.questions || {};   // 後台少欄位時不要整頁壞掉
+    const typeShare = pct(types[type] || 0, st.total);
     const rows = QUESTION_IDS.map((id, i) => {
-      const counts = st.questions[id] || [];
+      const counts = questions[id] || [];
       const sum = counts.reduce((a, b) => a + b, 0);
       const mine = answerList[i];
       return `<li><span class="sq">${i + 1}. ${esc(QUESTIONS[id].options[mine][0])}</span>
